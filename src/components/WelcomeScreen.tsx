@@ -102,11 +102,11 @@ export const WelcomeScreen: React.FC<Props> = ({
           <Plane className="w-3.5 h-3.5 text-indigo-400" />
           PHÒNG KỸ THUẬT BẢO VỆ - BỘ TƯ LỆNH CẢNH VỆ
         </div>
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
-          Hệ Thống Đánh Giá & Kiểm Tra Kiến Thức UAV
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance max-w-3xl mx-auto leading-snug">
+          Hệ thống đào tạo và kiểm tra kiến thức về phương tiện bay không người lái (UAV) và giải pháp đối phó với UAV
         </h2>
         <p className="mt-2.5 text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
-          Vui lòng khai báo đầy đủ 4 thông tin bắt buộc dưới đây để hệ thống định danh bài thi và tự động lưu điểm số sau khi hoàn thành bài thi
+          Vui lòng khai báo đầy đủ 4 thông tin đăng nhập bắt buộc dưới đây để lựa chọn nội dung Đào tạo hoặc Kiểm tra kiến thức
         </p>
       </div>
 
@@ -118,10 +118,10 @@ export const WelcomeScreen: React.FC<Props> = ({
           <div className="mb-6 pb-4 border-b border-slate-800">
             <h3 className="text-lg font-bold text-white flex items-center gap-2">
               <User className="w-5 h-5 text-sky-400" />
-              Thông Tin Thí Sinh Bắt Buộc
+              Thông Tin Đăng Nhập Học Viên
             </h3>
             <p className="text-xs text-slate-400 mt-1">
-              Yêu cầu nhập đầy đủ 4 thông tin (<span className="text-rose-400 font-bold">*</span>) để mở khóa bài thi
+              Yêu cầu nhập đầy đủ 4 thông tin (<span className="text-rose-400 font-bold">*</span>) để mở khóa nội dung Đào tạo và Kiểm tra
             </p>
           </div>
 
@@ -359,7 +359,7 @@ export const WelcomeScreen: React.FC<Props> = ({
                     : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-75'
                 }`}
               >
-                <span>Bắt đầu làm bài thi</span>
+                <span>Đăng nhập & Chọn nội dung</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
               {!isFormValid && (
@@ -428,7 +428,7 @@ export const WelcomeScreen: React.FC<Props> = ({
             </div>
 
             <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300 leading-relaxed">
-              <strong>Lưu ý quan trọng:</strong> Hệ thống có đồng hồ đếm ngược đúng <strong>{EXAM_DURATION_MINUTES} phút</strong>. Khi hết thời gian, bài thi sẽ <strong>tự động nộp</strong> và lưu kết quả vào Firestore ngay lập tức.
+              <strong>Lưu ý quan trọng:</strong> Hệ thống có đồng hồ đếm ngược đúng <strong>{EXAM_DURATION_MINUTES} phút</strong>. Khi hết thời gian, bài thi sẽ <strong>tự động nộp</strong> và lưu kết quả vào cơ sở dữ liệu.
             </div>
           </div>
 

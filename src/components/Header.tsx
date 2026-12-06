@@ -32,16 +32,11 @@ export const Header: React.FC<Props> = ({
               <ShieldCheck className="w-5 h-5 text-indigo-400" />
             </div>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-white">
-                HỆ THỐNG THI TRẮC NGHIỆM
-              </h1>
-              <span className="hidden sm:inline-flex text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                UAV TÁC CHIẾN
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400 hidden sm:block">
+          <div className="min-w-0 max-w-md lg:max-w-lg xl:max-w-2xl">
+            <h1 className="text-xs sm:text-sm font-bold tracking-tight text-white leading-snug line-clamp-2 sm:line-clamp-1" title="Hệ thống đào tạo và kiểm tra kiến thức về phương tiện bay không người lái (UAV) và giải pháp đối phó với UAV">
+              Hệ thống đào tạo và kiểm tra kiến thức về phương tiện bay không người lái (UAV) và giải pháp đối phó với UAV
+            </h1>
+            <p className="text-[11px] text-slate-400 hidden sm:block truncate">
               Tác giả: Đại úy Nguyễn Văn Biên - Cán bộ P7/K01
             </p>
           </div>

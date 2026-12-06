@@ -29,6 +29,7 @@ interface Props {
   timeSpentSeconds: number;
   onRetakeExam: () => void;
   onOpenHistoryModal: () => void;
+  onBackToModeSelect?: () => void;
 }
 
 export const ResultScreen: React.FC<Props> = ({
@@ -38,7 +39,8 @@ export const ResultScreen: React.FC<Props> = ({
   userAnswers,
   timeSpentSeconds,
   onRetakeExam,
-  onOpenHistoryModal
+  onOpenHistoryModal,
+  onBackToModeSelect
 }) => {
   const [showReview, setShowReview] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong' | 'correct'>('all');
@@ -427,16 +429,27 @@ export const ResultScreen: React.FC<Props> = ({
             <button
               type="button"
               onClick={onRetakeExam}
-              className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm flex items-center gap-2 transition"
+              className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer"
             >
               <RotateCcw className="w-4 h-4 text-sky-400" />
-              <span>Làm bài thi mới</span>
+              <span>Làm bài kiểm tra mới</span>
             </button>
+
+            {onBackToModeSelect && (
+              <button
+                type="button"
+                onClick={onBackToModeSelect}
+                className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer"
+              >
+                <BookOpen className="w-4 h-4 text-indigo-400" />
+                <span>Chọn nội dung khác</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={onOpenHistoryModal}
-              className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm flex items-center gap-2 transition"
+              className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer"
             >
               <Award className="w-4 h-4 text-amber-400" />
               <span>Bảng điểm chung</span>

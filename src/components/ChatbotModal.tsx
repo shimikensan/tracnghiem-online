@@ -28,11 +28,11 @@ interface Props {
 }
 
 const SUGGESTED_QUESTIONS = [
+  'Các giải pháp phát hiện và đối phó với UAV xâm nhập trái phép (Soft-kill / Hard-kill)',
   'Giải thích chế độ bay Return-to-Home (RTH) và điều kiện kích hoạt an toàn',
   'Phân biệt ưu nhược điểm giữa chế độ GPS Mode và Attitude (ATTI) Mode',
   'Nguyên tắc vàng khi bảo quản, sạc và kiểm tra điện áp pin LiPo',
-  'Quy trình xử lý khẩn cấp khi UAV bị mất tín hiệu điều khiển (Failsafe)',
-  'Tần số 2.4GHz và 5.8GHz trong điều khiển bay khác nhau như thế nào?'
+  'Quy trình xử lý khẩn cấp khi UAV bị mất tín hiệu điều khiển (Failsafe)'
 ];
 
 export const ChatbotModal: React.FC<Props> = ({ isOpen, onClose, initialQuestionContext }) => {
@@ -40,7 +40,7 @@ export const ChatbotModal: React.FC<Props> = ({ isOpen, onClose, initialQuestion
     {
       id: 'welcome',
       role: 'assistant',
-      content: 'Chào đồng chí! Tôi là **Trợ lý AI Hỏi/Đáp** hỗ trợ học tập và ôn luyện trắc nghiệm nghiệp vụ UAV. Đồng chí cần giải thích cặn kẽ câu hỏi ôn thi nào, hoặc cần tìm hiểu sâu về kỹ thuật bay, hãy gửi câu hỏi cho tôi ngay nhé!',
+      content: 'Chào đồng chí! Tôi là **Trợ lý AI Hỏi/Đáp** hỗ trợ đào tạo và kiểm tra kiến thức về **phương tiện bay không người lái (UAV) và giải pháp đối phó với UAV**. Đồng chí cần giải thích cặn kẽ câu hỏi ôn thi, nguyên lý kỹ thuật bay hay biện pháp chế áp UAV, hãy gửi câu hỏi ngay nhé!',
       timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -257,6 +257,23 @@ export const ChatbotModal: React.FC<Props> = ({ isOpen, onClose, initialQuestion
             </button>
           </div>
         </div>
+
+        {/* Attached Context Banner (when opened from Training module or practice question) */}
+        {initialQuestionContext && (
+          <div className="px-4 sm:px-6 py-2.5 bg-sky-950/40 border-b border-sky-800/40 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+            <span className="text-sky-200 truncate max-w-md sm:max-w-lg">
+              Ngữ cảnh đang mở: {initialQuestionContext.split('\n')[0]}
+            </span>
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => handleSendMessage('Hãy giải thích chi tiết và nêu các điểm cần lưu ý cho nội dung đang xem.')}
+              className="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-[11px] transition cursor-pointer shrink-0 disabled:opacity-50"
+            >
+              Phân tích nội dung này
+            </button>
+          </div>
+        )}
 
         {/* Message Thread */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-950/50">

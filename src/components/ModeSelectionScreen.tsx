@@ -1,0 +1,170 @@
+import React from 'react';
+import { UserCandidate } from '../types/quiz';
+import { EXAM_DURATION_MINUTES } from '../data/uavQuestions';
+import {
+  BookOpen,
+  ClipboardCheck,
+  ChevronRight,
+  Clock,
+  CheckCircle2,
+  User,
+  ArrowLeft,
+  Shield,
+  HelpCircle,
+  Award
+} from 'lucide-react';
+
+interface Props {
+  candidate: UserCandidate;
+  totalPoolCount: number;
+  examQuestionsCount: number;
+  onSelectTraining: () => void;
+  onSelectExam: () => void;
+  onBackToLogin: () => void;
+}
+
+export const ModeSelectionScreen: React.FC<Props> = ({
+  candidate,
+  totalPoolCount,
+  examQuestionsCount,
+  onSelectTraining,
+  onSelectExam,
+  onBackToLogin,
+}) => {
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-8 sm:py-12 animate-fade-in">
+      {/* Learner Identity Bar */}
+      <div className="mb-8 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shrink-0">
+            <User className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs text-slate-400">Học viên đã đăng nhập</p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+              <span className="text-base font-bold text-white">{candidate.fullName}</span>
+              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span className="text-xs font-medium text-amber-300">{candidate.rank}</span>
+              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span className="text-xs text-slate-300">{candidate.position}</span>
+              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span className="text-xs text-sky-300">{candidate.unit}</span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onBackToLogin}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap self-start sm:self-auto"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Thay đổi thông tin</span>
+        </button>
+      </div>
+
+      {/* Heading */}
+      <div className="text-center mb-8 sm:mb-10">
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance max-w-2xl mx-auto">
+          Lựa Chọn Nội Dung Tham Gia
+        </h2>
+        <p className="mt-2 text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
+          Chọn <strong className="text-slate-200">(1) Đào tạo</strong> để học chuyên đề và ôn luyện câu hỏi có giải thích, hoặc chọn <strong className="text-slate-200">(2) Kiểm tra</strong> để làm bài sát hạch chính thức.
+        </p>
+      </div>
+
+      {/* Two Content Mode Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        {/* (1) Đào tạo */}
+        <div className="bg-slate-900/90 border border-slate-800 hover:border-sky-500/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-colors">
+          <div>
+            <div className="flex items-center justify-between mb-5">
+              <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <span className="text-xs font-mono font-semibold text-sky-400 tracking-wide">
+                01. Nội dung
+              </span>
+            </div>
+
+            <h3 className="text-xl font-bold text-white mb-2">
+              (1) Đào tạo
+            </h3>
+            <p className="text-sm text-slate-400 leading-relaxed mb-6">
+              Nghiên cứu giáo trình chuyên đề về cấu tạo, nguyên lý vận hành UAV, các giải pháp phát hiện và đối phó với UAV, kết hợp ôn luyện câu hỏi trắc nghiệm không tính giờ.
+            </p>
+
+            <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs text-slate-300 mb-8">
+              <div className="flex items-start gap-2.5">
+                <Shield className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <span>4 chuyên đề trọng tâm về UAV và giải pháp đối phó với UAV</span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <HelpCircle className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <span>Ôn luyện toàn bộ <strong className="text-white tabular-nums">{totalPoolCount}</strong> câu hỏi kèm đáp án & giải thích ngay</span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Clock className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <span>Không giới hạn thời gian · Hỗ trợ giải đáp trực tiếp cùng Trợ lý AI</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onSelectTraining}
+            className="w-full py-3.5 px-5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Vào nội dung Đào tạo</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* (2) Kiểm tra */}
+        <div className="bg-slate-900/90 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-colors">
+          <div>
+            <div className="flex items-center justify-between mb-5">
+              <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400">
+                <ClipboardCheck className="w-6 h-6" />
+              </div>
+              <span className="text-xs font-mono font-semibold text-indigo-400 tracking-wide">
+                02. Nội dung
+              </span>
+            </div>
+
+            <h3 className="text-xl font-bold text-white mb-2">
+              (2) Kiểm tra
+            </h3>
+            <p className="text-sm text-slate-400 leading-relaxed mb-6">
+              Thực hiện bài kiểm tra trắc nghiệm đánh giá năng lực chính thức. Hệ thống chọn ngẫu nhiên bộ đề từ ngân hàng câu hỏi, chấm điểm tức thì và lưu kết quả vào cơ sở dữ liệu.
+            </p>
+
+            <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs text-slate-300 mb-8">
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>Đề thi gồm <strong className="text-white tabular-nums">{examQuestionsCount} câu</strong> ngẫu nhiên (từ {totalPoolCount} câu gốc)</span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>Thời gian làm bài: <strong className="text-white tabular-nums">{EXAM_DURATION_MINUTES} phút</strong> (tự động nộp khi hết giờ)</span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Award className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                <span>Tiêu chuẩn đạt: <strong className="text-emerald-400 tabular-nums">≥ 70% (≥ 7.0 điểm)</strong> · Lưu bảng điểm chính thức</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onSelectExam}
+            className="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Bắt đầu Kiểm tra</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -25,6 +25,8 @@ import { UAV_QUESTIONS, selectRandomQuestions, EXAM_QUESTION_COUNT } from './dat
 import { fetchQuestionsFromFirestore } from './services/firebase';
 import { Header } from './components/Header';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { ModeSelectionScreen } from './components/ModeSelectionScreen';
+import { TrainingScreen } from './components/TrainingScreen';
 import { QuizScreen } from './components/QuizScreen';
 import { ResultScreen } from './components/ResultScreen';
 import { AdminDashboard } from './components/AdminDashboard';
@@ -36,8 +38,8 @@ import { isAdminAuthenticated, logoutAdmin } from './services/auth';
 import { Plane, LayoutDashboard, Bot } from 'lucide-react';
 
 export default function App() {
-  // Trạng thái luồng màn hình: 'welcome' -> 'quiz' -> 'result' | 'admin'
-  const [screen, setScreen] = useState<'welcome' | 'quiz' | 'result' | 'admin'>('welcome');
+  // Trạng thái luồng màn hình: 'welcome' -> 'mode-select' -> 'training' | 'quiz' -> 'result' | 'admin'
+  const [screen, setScreen] = useState<'welcome' | 'mode-select' | 'training' | 'quiz' | 'result' | 'admin'>('welcome');
 
   // Ngân hàng toàn bộ câu hỏi (tải từ Firestore hoặc mặc định 50 câu)
   const [allQuestions, setAllQuestions] = useState<Question[]>(UAV_QUESTIONS);
@@ -61,6 +63,7 @@ export default function App() {
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isAdminPasswordModalOpen, setIsAdminPasswordModalOpen] = useState(false);
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
+  const [chatContext, setChatContext] = useState<string>('');
 
   // Tải toàn bộ câu hỏi từ Firestore khi khởi động
   const loadDynamicQuestions = async () => {
@@ -78,9 +81,21 @@ export default function App() {
     loadDynamicQuestions();
   }, []);
 
-  // Bắt đầu làm bài thi từ Màn hình 1 (chọn ngẫu nhiên 30 câu hỏi)
-  const handleStartExam = (candidateData: UserCandidate) => {
+  // Sau khi người học nhập thông tin đăng nhập -> chuyển sang màn hình chọn (1) Đào tạo hoặc (2) Kiểm tra
+  const handleCandidateLogin = (candidateData: UserCandidate) => {
     setCandidate(candidateData);
+    setScreen('mode-select');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Bắt đầu nội dung (1) Đào tạo
+  const handleSelectTraining = () => {
+    setScreen('training');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Bắt đầu nội dung (2) Kiểm tra (chọn ngẫu nhiên 30 câu hỏi)
+  const handleStartExam = () => {
     setUserAnswers({});
     setTimeSpentSeconds(0);
     // BỐC NGẪU NHIÊN 30 CÂU HỎI TRONG TỔNG SỐ CÂU HỎI
@@ -90,7 +105,7 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Nộp bài thi từ Màn hình 2 chuyển sang Màn hình 3
+  // Nộp bài thi từ Màn hình Kiểm tra chuyển sang Màn hình Kết quả
   const handleSubmitQuiz = (
     finalAnswers: Record<number, 'A' | 'B' | 'C' | 'D'>,
     timeSpent: number
@@ -101,14 +116,23 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Làm lại bài thi mới (sẽ bốc một bộ 30 câu hỏi ngẫu nhiên mới)
+  // Làm lại bài kiểm tra mới (sẽ bốc một bộ 30 câu hỏi ngẫu nhiên mới)
   const handleRetakeExam = () => {
+    if (!candidate) {
+      setScreen('welcome');
+      return;
+    }
     setUserAnswers({});
     setTimeSpentSeconds(0);
     const freshQuestions = selectRandomQuestions(allQuestions, EXAM_QUESTION_COUNT);
     setExamQuestions(freshQuestions);
-    setScreen('welcome');
+    setScreen('quiz');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenChatbotWithContext = (contextText: string = '') => {
+    setChatContext(contextText);
+    setIsChatbotOpen(true);
   };
 
   // Chuyển đổi giữa chế độ thi và trang quản trị (BẢO MẬT BẰNG MẬT KHẨU)
@@ -119,7 +143,7 @@ export default function App() {
       }
     }
     if (screen === 'admin') {
-      setScreen('welcome');
+      setScreen(candidate ? 'mode-select' : 'welcome');
       loadDynamicQuestions(); // Cập nhật lại câu hỏi nếu quản trị viên vừa chỉnh sửa
     } else {
       // Kiểm tra xem phiên làm việc đã đăng nhập mật khẩu admin chưa
@@ -140,7 +164,7 @@ export default function App() {
 
   const handleAdminLogout = () => {
     logoutAdmin();
-    setScreen('welcome');
+    setScreen(candidate ? 'mode-select' : 'welcome');
     loadDynamicQuestions();
   };
 
@@ -153,7 +177,7 @@ export default function App() {
         onToggleAdmin={handleToggleAdmin}
         onOpenFirebaseModal={() => setIsFirebaseModalOpen(true)}
         onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
-        onOpenChatbot={() => setIsChatbotOpen(true)}
+        onOpenChatbot={() => handleOpenChatbotWithContext('')}
       />
 
       {/* Main Body Theo Trạng Thái Screen */}
@@ -161,7 +185,7 @@ export default function App() {
         {screen === 'admin' && (
           <AdminDashboard
             onBackToExam={() => {
-              setScreen('welcome');
+              setScreen(candidate ? 'mode-select' : 'welcome');
               loadDynamicQuestions();
             }}
             onOpenFirebaseConfig={() => setIsFirebaseModalOpen(true)}
@@ -171,9 +195,30 @@ export default function App() {
 
         {screen === 'welcome' && (
           <WelcomeScreen
-            onStartExam={handleStartExam}
+            onStartExam={handleCandidateLogin}
             totalPoolCount={allQuestions.length}
             examQuestionsCount={Math.min(EXAM_QUESTION_COUNT, allQuestions.length)}
+          />
+        )}
+
+        {screen === 'mode-select' && candidate && (
+          <ModeSelectionScreen
+            candidate={candidate}
+            totalPoolCount={allQuestions.length}
+            examQuestionsCount={Math.min(EXAM_QUESTION_COUNT, allQuestions.length)}
+            onSelectTraining={handleSelectTraining}
+            onSelectExam={handleStartExam}
+            onBackToLogin={() => setScreen('welcome')}
+          />
+        )}
+
+        {screen === 'training' && candidate && (
+          <TrainingScreen
+            candidate={candidate}
+            questions={allQuestions}
+            onBackToModeSelect={() => setScreen('mode-select')}
+            onStartExam={handleStartExam}
+            onAskAI={(ctx) => handleOpenChatbotWithContext(ctx)}
           />
         )}
 
@@ -195,6 +240,7 @@ export default function App() {
             timeSpentSeconds={timeSpentSeconds}
             onRetakeExam={handleRetakeExam}
             onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
+            onBackToModeSelect={() => setScreen('mode-select')}
           />
         )}
       </main>
@@ -222,6 +268,7 @@ export default function App() {
       <ChatbotModal
         isOpen={isChatbotOpen}
         onClose={() => setIsChatbotOpen(false)}
+        initialQuestionContext={chatContext}
       />
 
       {/* Footer Chuyên Nghiệp */}
@@ -234,7 +281,7 @@ export default function App() {
 
           <div className="flex items-center gap-4 text-slate-400">
             <button
-              onClick={() => setIsChatbotOpen(true)}
+              onClick={() => handleOpenChatbotWithContext('')}
               className="hover:text-sky-300 transition flex items-center gap-1 font-semibold text-sky-400 cursor-pointer"
             >
               <Bot className="w-3.5 h-3.5" />
