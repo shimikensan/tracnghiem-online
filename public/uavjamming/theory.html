@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cơ sở lý thuyết Tác chiến C-UAS - Đại úy Nguyễn Văn Biên</title>
+    <script src="./assets/tailwind.min.js"></script>
+    <style>
+        body { background-color: #020617; color: #f1f5f9; font-family: sans-serif; line-height: 1.6; }
+        .theory-card { background: rgba(15, 23, 42, 0.8); border: 1px solid #1e293b; transition: all 0.3s; }
+        .theory-card:hover { border-color: #10b981; box-shadow: 0 0 20px rgba(16, 185, 129, 0.1); }
+        .gradient-text { background: linear-gradient(90deg, #10b981, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    </style>
+</head>
+<body class="p-8 max-w-6xl mx-auto">
+
+    <header class="text-center mb-12 border-b border-slate-800 pb-8">
+        <h1 class="text-4xl font-black uppercase tracking-tighter gradient-text mb-2">Phân hệ kỹ thuật C-UAS</h1>
+        <p class="text-slate-400 uppercase text-sm tracking-widest font-bold">Tài liệu chuyên môn - Đại úy Nguyễn Văn Biên P7/K01</p>
+        
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+        <section class="space-y-6">
+            <h2 class="text-2xl font-bold text-blue-400 border-l-4 border-blue-500 pl-4 uppercase">1. Phân hệ Phát hiện (ES - Detection)</h2>
+            
+            <div class="theory-card p-6 rounded-xl">
+                <h3 class="text-emerald-400 font-bold mb-2 uppercase">● Radar AESA (Active Electronically Scanned Array)</h3>
+                <p class="text-sm text-slate-300">Sử dụng sóng vô tuyến chủ động để phát hiện vật thể dựa trên diện tích phản xạ Radar (RCS). 
+                    <br><strong>Ưu điểm:</strong> Hoạt động mọi điều kiện thời tiết, tầm xa, xác định chính xác tọa độ X, Y, Z.
+                </p>
+            </div>
+
+            <div class="theory-card p-6 rounded-xl">
+                <h3 class="text-emerald-400 font-bold mb-2 uppercase">● Sensor RF (TDOA - Time Difference of Arrival)</h3>
+                <p class="text-sm text-slate-300">Hệ thống trinh sát vô tuyến thụ động, thu tín hiệu điều khiển (Uplink) và truyền dữ liệu (Downlink) của UAV.
+                    <br><strong>Cơ chế:</strong> Sử dụng sai lệch thời gian tín hiệu đến các trạm sensor để định vị mục tiêu mà không phát sóng (giữ bí mật tuyệt đối).
+                </p>
+            </div>
+
+            <div class="theory-card p-6 rounded-xl">
+                <h3 class="text-emerald-400 font-bold mb-2 uppercase">● Camera EO/IR (Electro-Optical/Infrared)</h3>
+                <p class="text-sm text-slate-300">Sử dụng cảm biến quang học và hồng ngoại để nhận dạng mục tiêu bằng hình ảnh thực tế.
+                    <br><strong>Vai trò:</strong> Xác minh chủng loại UAV sau khi Radar/RF đã cảnh báo, hỗ trợ chỉ thị mục tiêu cho hỏa lực.
+                </p>
+            </div>
+        </section>
+
+        <section class="space-y-6">
+            <h2 class="text-2xl font-bold text-red-400 border-l-4 border-red-500 pl-4 uppercase">2. Phân hệ Chế áp (EA - Mitigation)</h2>
+
+            <div class="theory-card p-6 rounded-xl">
+                <h3 class="text-orange-400 font-bold mb-2 uppercase">● Gây nhiễu RF (RF Jamming)</h3>
+                <p class="text-sm text-slate-300">Phát tín hiệu nhiễu công suất cao đè lên các dải tần 2.4GHz, 5.8GHz.
+                    <br><strong>Hệ quả:</strong> UAV mất liên lạc với tay điều khiển, kích hoạt chế độ tự động (RTH - Quay về điểm xuất phát) hoặc hạ cánh tại chỗ (Failsafe).
+                </p>
+            </div>
+
+            <div class="theory-card p-6 rounded-xl">
+                <h3 class="text-orange-400 font-bold mb-2 uppercase">● Giả lập GNSS (GPS Spoofing)</h3>
+                <p class="text-sm text-slate-300">Phát tín hiệu vệ tinh giả tạo với cường độ mạnh hơn tín hiệu thật từ không gian.
+                    <br><strong>Hệ quả:</strong> Đánh lừa máy thu GPS trên UAV, khiến UAV bay lệch hướng hoặc "dẫn dụ" UAV bay vào vùng bẫy định sẵn.
+                </p>
+            </div>
+
+            <div class="theory-card p-6 rounded-xl">
+                <h3 class="text-orange-400 font-bold mb-2 uppercase">● Chiếm quyền lái (Take-over Control)</h3>
+                <p class="text-sm text-slate-300">Sử dụng kỹ thuật giải mã giao thức truyền tin để bẻ khóa link điều khiển.
+                    <br><strong>Hệ quả:</strong> Người vận hành có thể điều khiển trực tiếp UAV của đối phương, ép hạ cánh tại vị trí an toàn hoặc thu hồi để khai thác dữ liệu.
+                </p>
+            </div>
+        </section>
+    </div>
+
+    <footer class="bg-slate-900/50 p-8 rounded-2xl border border-slate-800">
+        <h2 class="text-xl font-bold mb-4 uppercase text-center text-blue-400">Quy trình tác chiến phối hợp</h2>
+        <div class="flex flex-col md:flex-row justify-around items-center gap-4 text-xs uppercase font-bold text-slate-400">
+            <div class="px-4 py-2 border border-slate-700 rounded-lg">Bước 1: Phát hiện (Radar/RF)</div>
+            <span class="hidden md:inline">➔</span>
+            <div class="px-4 py-2 border border-slate-700 rounded-lg">Bước 2: Xác minh (Camera)</div>
+            <span class="hidden md:inline">➔</span>
+            <div class="px-4 py-2 border border-slate-700 rounded-lg text-red-500 border-red-500">Bước 3: Chế áp (Jamming/Spoofing)</div>
+        </div>
+    </footer>
+
+    <footer style="margin-top: 30px;" class="bg-slate-900/50 p-8 rounded-2xl border border-slate-800">
+        <h2 class="text-xl font-bold mb-4 uppercase text-center text-blue-400">Giải thích chi tiết các thành phần</h2>
+        <div class="flex flex-col md:flex-row justify-around items-center gap-4 text-xs uppercase font-bold text-slate-400">
+        <a style="text-align: center;" href="./dronedji.html" class="px-8 py-2 bg-slate-800 hover:bg-slate-700 rounded font-bold text-xs uppercase transition">Cấu tạo Drone</a>
+        
+            <a style="text-align: center;" href="./classific.html" class="px-8 py-2 bg-slate-800 hover:bg-slate-700 rounded font-bold text-xs uppercase transition">Phân loại tín hiệu band 2.4GHz</a>
+        <a style="text-align: center;" href="./Radar.html" class="px-8 py-2 bg-slate-800 hover:bg-slate-700 rounded font-bold text-xs uppercase transition">Radar Mảng pha (AESA)</a>
+        <a style="text-align: center;" href="./radar2.html" class="px-8 py-2 bg-slate-800 hover:bg-slate-700 rounded font-bold text-xs uppercase transition">Phân tích băng tần Radar</a>
+        <a style="text-align: center;" href="./jamming.html" class="px-8 py-2 bg-slate-800 hover:bg-slate-700 rounded font-bold text-xs uppercase transition">Phân tích hành vi Drone khi bị gây nhiễu</a>
+        <a style="text-align: center;" href="./AOAvsTDOA.html" class="px-8 py-2 bg-slate-800 hover:bg-slate-700 rounded font-bold text-xs uppercase transition">Phân tích kỹ thuật định vị</a>
+        <a style="text-align: center;" href="./RF.html" class="px-8 py-2 bg-slate-800 hover:bg-slate-700 rounded font-bold text-xs uppercase transition">Phân tích loại hình anten RF</a>
+
+    </div>
+    </footer>
+
+    <div class="mt-8 text-center">
+        <button onclick="window.close()" class="px-8 py-2 bg-slate-800 hover:bg-slate-700 rounded font-bold text-xs uppercase transition">Quay lại phần mềm</button>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Chế áp Điện tử - EW Advisor</title>
+    <!-- <script src="https://cdn.tailwindcss.com"></script> -->
+    <script src="./assets/tailwind.min.js"></script>
+    <style>
+        body { background-color: #020617; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; overflow: hidden; }
+        canvas { background: radial-gradient(circle, #111827 0%, #020617 100%); border: 1px solid #1e293b; cursor: crosshair; }
+        .control-panel { background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(10px); }
+        .status-led { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+        .led-green { background-color: #10b981; box-shadow: 0 0 8px #10b981; }
+        .led-red { background-color: #ef4444; box-shadow: 0 0 8px #ef4444; }
+        .led-yellow { background-color: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+        .glitch { animation: glitch-anim 0.2s infinite; }
+        @keyframes glitch-anim {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 1px); }
+            40% { transform: translate(-2px, -1px); }
+            60% { transform: translate(2px, 1px); }
+            80% { transform: translate(2px, -1px); }
+            100% { transform: translate(0); }
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen p-4">
+
+    <!-- Header -->
+    <header class="mb-4 border-l-4 border-red-600 pl-4 flex justify-between items-center">
+        <div>
+            <h1 class="text-xl font-bold text-red-500 uppercase tracking-tighter">Hệ thống Chế áp Điện tử (EA) - Tác chiến C-UAS</h1>
+            <p class="text-[10px] text-slate-500 italic">Mô phỏng hành vi: Uplink Loss | GNSS Denial | Video Interference</p>
+        </div>
+        <div class="flex gap-4">
+            <div class="text-right">
+                <span class="text-[9px] text-slate-500 block">TÌNH TRẠNG MỤC TIÊU</span>
+                <span id="drone-state" class="text-xs font-bold text-emerald-400 uppercase">Đang bay (Stable)</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 flex gap-4 overflow-hidden">
+        <!-- Khu vực mô phỏng vật lý -->
+        <div class="flex-[3] relative">
+            <canvas id="simCanvas" class="w-full h-full rounded-lg"></canvas>
+            
+            <!-- Video Feed Mockup -->
+            <div id="video-feed" class="absolute top-4 right-4 w-48 h-32 bg-black border-2 border-slate-700 rounded overflow-hidden">
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <span id="video-text" class="text-[10px] text-emerald-500 font-bold">Xem video bình thường</span>
+                </div>
+                <div id="video-noise" class="absolute inset-0 opacity-0 pointer-events-none bg-[url('./assets/img/faQ96sLh7nH5P91OLn.webp')] bg-cover"></div>
+            </div>
+
+            <div class="absolute bottom-4 left-4 p-4 control-panel rounded-lg border border-slate-700 w-64">
+                <h3 class="text-xs font-bold text-slate-400 mb-3 uppercase">Trình điều khiển Chế áp</h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px]">Chế áp Uplink (2.4G)</span>
+                        <button onclick="toggleJam('uplink')" id="btn-uplink" class="px-2 py-1 bg-slate-700 rounded text-[10px] hover:bg-red-900 transition">OFF</button>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px]">Chế áp Video (5.8G)</span>
+                        <button onclick="toggleJam('video')" id="btn-video" class="px-2 py-1 bg-slate-700 rounded text-[10px] hover:bg-red-900 transition">OFF</button>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px]">Chế áp GNSS (L1/L2)</span>
+                        <button onclick="toggleJam('gnss')" id="btn-gnss" class="px-2 py-1 bg-slate-700 rounded text-[10px] hover:bg-red-900 transition">OFF</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Báo cáo phân tích hành vi -->
+        <aside class="flex-1 control-panel p-6 rounded-lg border border-slate-800 overflow-y-auto">
+            <h2 class="text-sm font-bold text-red-400 mb-4 border-b border-slate-700 pb-2 uppercase italic">Báo cáo Phản ứng (Telemetry)</h2>
+            
+            <div class="space-y-4 text-xs">
+                <div class="p-3 bg-black/40 rounded">
+                    <div class="flex items-center mb-2">
+                        <div id="led-ctrl" class="status-led led-green"></div>
+                        <span class="font-bold">Link Điều khiển (RC)</span>
+                    </div>
+                    <div id="desc-ctrl" class="text-slate-400 leading-relaxed">Tín hiệu ổn định. Người điều khiển nắm quyền.</div>
+                </div>
+
+                <div class="p-3 bg-black/40 rounded">
+                    <div class="flex items-center mb-2">
+                        <div id="led-gnss" class="status-led led-green"></div>
+                        <span class="font-bold">Định vị Vệ tinh (GPS)</span>
+                    </div>
+                    <div id="desc-gnss" class="text-slate-400 leading-relaxed">Khóa 12 vệ tinh. Sai số < 1m. Chế độ P-Mode (Positioning).</div>
+                </div>
+
+                <div class="p-3 bg-black/40 rounded">
+                    <div class="flex items-center mb-2">
+                        <div id="led-video" class="status-led led-green"></div>
+                        <span class="font-bold">Truyền dẫn Video</span>
+                    </div>
+                    <div id="desc-video" class="text-slate-400 leading-relaxed">Bitrate 25Mbps. Độ trễ 120ms.</div>
+                </div>
+
+                <div class="mt-6 p-3 bg-red-950/20 border border-red-900/50 rounded">
+                    <p class="text-[10px] text-red-400 font-bold uppercase mb-1">Cố vấn Đại úy Nguyễn Văn Biên:</p>
+                    <p id="advisor-note" class="text-[11px] text-red-200/80 leading-relaxed">
+                        Hãy kích hoạt từng loại gây nhiễu để quan sát logic lập trình của Drone đối phương.
+                    </p>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const droneStateEl = document.getElementById('drone-state');
+        const videoNoise = document.getElementById('video-noise');
+        const videoText = document.getElementById('video-text');
+        const advisorNote = document.getElementById('advisor-note');
+
+        let width, height;
+        let jam = { uplink: false, video: false, gnss: false };
+        let drone = { 
+            x: 0, y: 0, 
+            targetX: 0, targetY: 0,
+            vx: 0, vy: 0,
+            rotation: 0,
+            state: 'STABLE', // STABLE, RTH, LAND, DRIFT
+            windX: 0.2 // Giả lập gió khi mất GPS
+        };
+        let jamSource = { x: 0, y: 0 };
+
+        function init() {
+            resize();
+            drone.x = width * 0.2;
+            drone.y = height * 0.5;
+            drone.targetX = width * 0.8;
+            drone.targetY = height * 0.5;
+            jamSource = { x: width * 0.5, y: height - 100 };
+            window.addEventListener('resize', resize);
+            animate();
+        }
+
+        function resize() {
+            width = canvas.width = canvas.parentElement.clientWidth;
+            height = canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        function toggleJam(type) {
+            jam[type] = !jam[type];
+            const btn = document.getElementById(`btn-${type}`);
+            btn.innerText = jam[type] ? "ON" : "OFF";
+            btn.className = jam[type] ? "px-2 py-1 bg-red-600 rounded text-[10px] font-bold" : "px-2 py-1 bg-slate-700 rounded text-[10px]";
+            updateTelemetry();
+        }
+
+        function updateTelemetry() {
+            // Update LEDs
+            document.getElementById('led-ctrl').className = `status-led ${jam.uplink ? 'led-red' : 'led-green'}`;
+            document.getElementById('led-gnss').className = `status-led ${jam.gnss ? 'led-red' : 'led-green'}`;
+            document.getElementById('led-video').className = `status-led ${jam.video ? 'led-red' : (jam.uplink ? 'led-yellow' : 'led-green')}`;
+
+            // Update Descriptions
+            document.getElementById('desc-ctrl').innerText = jam.uplink ? "MẤT LIÊN KẾT RC. Drone kích hoạt chế độ Failsafe." : "Tín hiệu ổn định. Người điều khiển nắm quyền.";
+            document.getElementById('desc-gnss').innerText = jam.gnss ? "GPS JAMMED. Drone chuyển sang ATTI Mode. Đang bị trôi theo gió." : "Khóa vệ tinh ổn định. Chế độ Positioning.";
+            document.getElementById('desc-video').innerText = jam.video ? "TÍN HIỆU NHIỄU TRẮNG. Màn hình người lái bị mù." : "Bitrate ổn định.";
+
+            // Video Feed Visuals
+            videoNoise.style.opacity = jam.video ? "0.8" : "0";
+            videoText.innerText = jam.video ? "SIGNAL LOST" : "LIVE FEED 4K";
+            if (jam.video) videoText.classList.add('glitch');
+            else videoText.classList.remove('glitch');
+
+            // Logic Hành vi
+            if (jam.uplink && jam.gnss) {
+                drone.state = 'LANDING';
+                advisorNote.innerText = "Cảnh báo: Mất cả Uplink và GNSS khiến Drone buộc phải hạ cánh khẩn cấp tại chỗ. Đây là kịch bản bắt giữ Drone hiệu quả nhất.";
+            } else if (jam.uplink) {
+                drone.state = 'RTH';
+                advisorNote.innerText = "Drone đang tự động quay về điểm xuất phát (RTH). Chúng ta có thể dùng GNSS Spoofing để dẫn dụ nó vào vùng bắt giữ.";
+            } else if (jam.gnss) {
+                drone.state = 'DRIFT';
+                advisorNote.innerText = "Mất GPS nhưng vẫn còn điều khiển. Drone bị trôi tự do (ATTI Mode). Người lái phải điều khiển bằng tay rất khó khăn.";
+            } else {
+                drone.state = 'STABLE';
+                advisorNote.innerText = "Hệ thống đang chờ lệnh. Hãy thử kích hoạt gây nhiễu GNSS trước để xem Drone bị gió thổi trôi.";
+            }
+            droneStateEl.innerText = drone.state;
+        }
+
+        function drawDroneBody(x, y, rotation) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            
+            // Cánh tay drone
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-20, -20); ctx.lineTo(20, 20);
+            ctx.moveTo(20, -20); ctx.lineTo(-20, 20);
+            ctx.stroke();
+
+            // Thân chính
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-8, -12, 16, 24);
+            
+            // Camera (phía trước)
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-4, -15, 8, 5);
+
+            // Cánh quạt xoay
+            const time = Date.now() * 0.02;
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+            ctx.lineWidth = 1;
+            [[-20,-20], [20,-20], [20,20], [-20,20]].forEach(p => {
+                ctx.beginPath();
+                ctx.ellipse(p[0], p[1], 15, 4, time, 0, Math.PI*2);
+                ctx.stroke();
+            });
+
+            ctx.restore();
+        }
+
+        function drawJammerWaves() {
+            if (!jam.uplink && !jam.video && !jam.gnss) return;
+            
+            const time = Date.now() * 0.005;
+            ctx.strokeStyle = jam.gnss ? 'rgba(239, 68, 68, 0.4)' : 'rgba(245, 158, 11, 0.3)';
+            ctx.lineWidth = 2;
+            
+            for(let i=1; i<4; i++) {
+                const r = ((time + i*20) % 100) * 4;
+                ctx.beginPath();
+                ctx.arc(jamSource.x, jamSource.y, r, Math.PI, Math.PI*2);
+                ctx.stroke();
+            }
+        }
+
+        function updatePhysics() {
+            const speed = 2;
+            
+            if (drone.state === 'STABLE') {
+                // Bay theo tuần tra
+                const dx = drone.targetX - drone.x;
+                const dy = drone.targetY - drone.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist < 5) {
+                    // Đổi mục tiêu
+                    drone.targetX = Math.random() * width;
+                    drone.targetY = Math.random() * (height - 150);
+                }
+                drone.x += (dx/dist) * speed;
+                drone.y += (dy/dist) * speed;
+                drone.rotation = Math.atan2(dy, dx) + Math.PI/2;
+            } 
+            else if (drone.state === 'RTH') {
+                // Quay về điểm đầu (phía trái màn hình)
+                const homeX = 50, homeY = 300;
+                const dx = homeX - drone.x;
+                const dy = homeY - drone.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist > 5) {
+                    drone.x += (dx/dist) * speed;
+                    drone.y += (dy/dist) * speed;
+                }
+            }
+            else if (drone.state === 'DRIFT') {
+                // Bị trôi theo gió
+                drone.x += drone.windX * 5;
+                drone.rotation += 0.01;
+            }
+            else if (drone.state === 'LANDING') {
+                // Hạ cánh tại chỗ
+                if (drone.y < height - 50) drone.y += 1.5;
+                drone.rotation *= 0.9;
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Vẽ "mặt đất" khu vực Ba Đình đơn giản
+            ctx.fillStyle = '#064e3b';
+            ctx.fillRect(0, height-40, width, 40);
+            
+            drawJammerWaves();
+            
+            // Jammer Station
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(jamSource.x - 10, jamSource.y, 20, 100);
+            ctx.beginPath();
+            ctx.moveTo(jamSource.x, jamSource.y);
+            ctx.lineTo(jamSource.x - 30, jamSource.y - 40);
+            ctx.lineTo(jamSource.x + 30, jamSource.y - 40);
+            ctx.fill();
+
+            updatePhysics();
+            drawDroneBody(drone.x, drone.y, drone.rotation);
+            
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

@@ -37,6 +37,7 @@ import { ChatbotModal } from './components/ChatbotModal';
 import { LecturerSyncView } from './components/lecture/LecturerSyncView';
 import { isAdminAuthenticated, logoutAdmin } from './services/auth';
 import { TacticalEWBackground } from './components/TacticalEWBackground';
+import { TacticalCombatSimScreen } from './components/TacticalCombatSimScreen';
 import { Plane, LayoutDashboard, Bot } from 'lucide-react';
 
 export default function App() {
@@ -52,8 +53,8 @@ export default function App() {
 }
 
 function MainApp() {
-  // Trạng thái luồng màn hình: 'welcome' -> 'mode-select' -> 'training' | 'quiz' -> 'result' | 'admin'
-  const [screen, setScreen] = useState<'welcome' | 'mode-select' | 'training' | 'quiz' | 'result' | 'admin'>('welcome');
+  // Trạng thái luồng màn hình: 'welcome' -> 'mode-select' -> 'training' | 'quiz' | 'tactical-sim' -> 'result' | 'admin'
+  const [screen, setScreen] = useState<'welcome' | 'mode-select' | 'training' | 'quiz' | 'tactical-sim' | 'result' | 'admin'>('welcome');
 
   // Ngân hàng toàn bộ câu hỏi (tải từ Firestore hoặc mặc định 50 câu)
   const [allQuestions, setAllQuestions] = useState<Question[]>(UAV_QUESTIONS);
@@ -105,6 +106,12 @@ function MainApp() {
   // Bắt đầu nội dung (1) Đào tạo
   const handleSelectTraining = () => {
     setScreen('training');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Bắt đầu nội dung (3) Mô phỏng tác chiến UAV
+  const handleSelectTacticalSim = () => {
+    setScreen('tactical-sim');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -232,6 +239,7 @@ function MainApp() {
             examQuestionsCount={Math.min(EXAM_QUESTION_COUNT, allQuestions.length)}
             onSelectTraining={handleSelectTraining}
             onSelectExam={handleStartExam}
+            onSelectTacticalSim={handleSelectTacticalSim}
             onBackToLogin={() => setScreen('welcome')}
           />
         )}
@@ -243,6 +251,13 @@ function MainApp() {
             onBackToModeSelect={() => setScreen('mode-select')}
             onStartExam={handleStartExam}
             onAskAI={(ctx) => handleOpenChatbotWithContext(ctx)}
+          />
+        )}
+
+        {screen === 'tactical-sim' && candidate && (
+          <TacticalCombatSimScreen
+            candidate={candidate}
+            onBackToModeSelect={() => setScreen('mode-select')}
           />
         )}
 
@@ -295,33 +310,35 @@ function MainApp() {
         initialQuestionContext={chatContext}
       />
 
-      {/* Footer Chuyên Nghiệp */}
-      <footer className="relative z-10 border-t border-slate-800/80 bg-slate-950/70 py-6 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Plane className="w-4 h-4 text-indigo-400" />
-            <span className="text-slate-400 font-medium">Nguyễn Văn Biên - Cậu bé Pilot</span>
-          </div>
+      {/* Footer Chuyên Nghiệp (ẩn khi mở sa bàn bản đồ toàn màn hình) */}
+      {screen !== 'tactical-sim' && (
+        <footer className="relative z-10 border-t border-slate-800/80 bg-slate-950/70 py-6 text-xs text-slate-500">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <Plane className="w-4 h-4 text-indigo-400" />
+              <span className="text-slate-400 font-medium">Nguyễn Văn Biên - Cậu bé Pilot</span>
+            </div>
 
-          <div className="flex items-center gap-4 text-slate-400">
-            <button
-              onClick={() => handleOpenChatbotWithContext('')}
-              className="hover:text-sky-300 transition flex items-center gap-1 font-semibold text-sky-400 cursor-pointer"
-            >
-              <Bot className="w-3.5 h-3.5" />
-              <span>Hỏi/Đáp AI</span>
-            </button>
-            <span>•</span>
-            <button
-              onClick={handleToggleAdmin}
-              className="hover:text-indigo-300 transition flex items-center gap-1 font-semibold text-indigo-400 cursor-pointer"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>{screen === 'admin' ? 'Màn hình làm bài' : 'Trang quản trị (Admin)'}</span>
-            </button>
+            <div className="flex items-center gap-4 text-slate-400">
+              <button
+                onClick={() => handleOpenChatbotWithContext('')}
+                className="hover:text-sky-300 transition flex items-center gap-1 font-semibold text-sky-400 cursor-pointer"
+              >
+                <Bot className="w-3.5 h-3.5" />
+                <span>Hỏi/Đáp AI</span>
+              </button>
+              <span>•</span>
+              <button
+                onClick={handleToggleAdmin}
+                className="hover:text-indigo-300 transition flex items-center gap-1 font-semibold text-indigo-400 cursor-pointer"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>{screen === 'admin' ? 'Màn hình làm bài' : 'Trang quản trị (Admin)'}</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân tích Chữ ký Tín hiệu RF - EW Advisor</title>
+    <!-- <script src="https://cdn.tailwindcss.com"></script> -->
+    <script src="./assets/tailwind.min.js"></script>
+    <style>
+        body { background-color: #020617; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; }
+        canvas { background: #000; border: 1px solid #1e293b; border-radius: 4px; }
+        .signal-card { background: rgba(30, 41, 59, 0.5); border-left: 4px solid transparent; transition: all 0.3s; }
+        .active-wifi { border-left-color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
+        .active-bt { border-left-color: #a855f7; background: rgba(168, 85, 247, 0.1); }
+        .active-dji { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        .waterfall-canvas { image-rendering: pixelated; }
+    </style>
+</head>
+<body class="flex flex-col h-screen p-4 overflow-hidden">
+
+    <header class="mb-4 border-l-4 border-blue-500 pl-4 flex justify-between items-center">
+        <div>
+            <h1 class="text-xl font-bold text-blue-400 uppercase tracking-tighter">PHÂN LOẠI TÍN HIỆU TRÊN BĂNG TẦN 2.4 GHz</h1>
+            <p class="text-[10px] text-slate-500 italic">Băng tần giám sát: 2.400 GHz - 2.4835 GHz (ISM Band)</p>
+        </div>
+        <div class="flex gap-2">
+            <span class="text-[10px] bg-slate-800 px-2 py-1 rounded border border-slate-700">SR: 100 MSps</span>
+            <span class="text-[10px] bg-slate-800 px-2 py-1 rounded border border-slate-700">FFT: 2048</span>
+        </div>
+    </header>
+
+    <div class="flex-1 flex gap-4 overflow-hidden">
+        <!-- Spectrum & Waterfall -->
+        <div class="flex-[2] flex flex-col gap-4">
+            <div class="relative flex-1">
+                <span class="absolute top-2 left-2 text-[10px] text-slate-500 uppercase">Spectrum Analyzer (Amplitude vs Freq)</span>
+                <canvas id="spectrumCanvas" class="w-full h-full"></canvas>
+            </div>
+            <div class="relative h-48">
+                <span class="absolute top-2 left-2 text-[10px] text-slate-500 uppercase">Waterfall Display (Time vs Freq)</span>
+                <canvas id="waterfallCanvas" class="w-full h-full waterfall-canvas"></canvas>
+            </div>
+        </div>
+
+        <!-- Signal Info & Controls -->
+        <aside class="flex-1 flex flex-col gap-4 overflow-y-auto">
+            <h2 class="text-sm font-bold text-slate-400 uppercase border-b border-slate-800 pb-2">Phân loại tín hiệu</h2>
+            
+            <!-- Wi-Fi -->
+            <div id="card-wifi" class="signal-card p-3 rounded cursor-pointer" onclick="toggleSignal('wifi')">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs font-bold text-blue-400">Wi-Fi (802.11 b/g/n)</span>
+                    <input type="checkbox" id="check-wifi" checked>
+                </div>
+                <p class="text-[10px] text-slate-400">Dạng sóng: OFDM. Băng thông: 20/40 MHz. Tín hiệu cụm, cường độ trung bình.</p>
+            </div>
+
+            <!-- Bluetooth -->
+            <div id="card-bt" class="signal-card p-3 rounded cursor-pointer" onclick="toggleSignal('bt')">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs font-bold text-purple-400">Bluetooth (BLE/FHSS)</span>
+                    <input type="checkbox" id="check-bt" checked>
+                </div>
+                <p class="text-[10px] text-slate-400">Dạng sóng: GFSK. Nhảy tần nhanh (1600 hops/s). Băng thông hẹp (1-2 MHz).</p>
+            </div>
+
+            <!-- DJI Drone -->
+            <div id="card-dji" class="signal-card p-3 rounded cursor-pointer" onclick="toggleSignal('dji')">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs font-bold text-red-500">DJI OcuSync (Drone)</span>
+                    <input type="checkbox" id="check-dji" checked>
+                </div>
+                <p class="text-[10px] text-slate-400">Dạng sóng: Hybrid FHSS/OFDM. Công suất cao, chiếm dụng phổ rộng khi truyền Video HD.</p>
+            </div>
+
+            <div class="mt-auto p-4 bg-blue-950/20 border border-blue-900/50 rounded">
+                <p class="text-[10px] text-blue-400 font-bold uppercase mb-1">Cố vấn Đại úy Nguyễn Văn Biên:</p>
+                <p class="text-[11px] text-blue-200/80 leading-relaxed">
+                    Tín hiệu DJI thường có "Preamble" đặc trưng. Bằng cách phân tích FFT, ta có thể tách biệt Drone khỏi Wi-Fi ngay cả khi chúng trùng tần số.
+                </p>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const specCanvas = document.getElementById('spectrumCanvas');
+        const specCtx = specCanvas.getContext('2d');
+        const waterCanvas = document.getElementById('waterfallCanvas');
+        const waterCtx = waterCanvas.getContext('2d');
+
+        let width, height;
+        let signals = { wifi: true, bt: true, dji: true };
+        let fftData = new Float32Array(256);
+        let waterfallData = [];
+
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            animate();
+        }
+
+        function resize() {
+            width = specCanvas.width = specCanvas.parentElement.clientWidth;
+            height = specCanvas.height = specCanvas.parentElement.clientHeight;
+            waterCanvas.width = width;
+            waterCanvas.height = 192;
+        }
+
+        function toggleSignal(type) {
+            signals[type] = !signals[type];
+            document.getElementById(`check-${type}`).checked = signals[type];
+            document.getElementById(`card-${type}`).classList.toggle(`active-${type}`, signals[type]);
+        }
+
+        function generateNoise() {
+            for(let i=0; i<256; i++) {
+                fftData[i] = Math.random() * 15 + 10;
+            }
+        }
+
+        function addWiFi(center, width_bins) {
+            if (!signals.wifi) return;
+            const pulse = Math.sin(Date.now() * 0.005) > 0;
+            if (!pulse) return;
+            
+            for(let i = center - width_bins/2; i < center + width_bins/2; i++) {
+                if(i >= 0 && i < 256) {
+                    fftData[Math.floor(i)] += 40 + Math.random() * 10;
+                }
+            }
+        }
+
+        function addBluetooth() {
+            if (!signals.bt) return;
+            const hop = Math.floor(Math.random() * 256);
+            fftData[hop] += 60;
+        }
+
+        function addDJI() {
+            if (!signals.dji) return;
+            // DJI thường nhảy tần theo khối rộng
+            const center = (Math.sin(Date.now() * 0.002) * 0.4 + 0.5) * 256;
+            for(let i = center - 15; i < center + 15; i++) {
+                if(i >= 0 && i < 256) {
+                    fftData[Math.floor(i)] += 70 + Math.random() * 15;
+                }
+            }
+        }
+
+        function drawSpectrum() {
+            specCtx.clearRect(0, 0, width, height);
+            
+            // Draw Grid
+            specCtx.strokeStyle = '#1e293b';
+            specCtx.beginPath();
+            for(let i=1; i<4; i++) {
+                let y = height * (i/4);
+                specCtx.moveTo(0, y); specCtx.lineTo(width, y);
+            }
+            specCtx.stroke();
+
+            // Draw Signal
+            specCtx.beginPath();
+            specCtx.strokeStyle = '#10b981';
+            specCtx.lineWidth = 2;
+            const step = width / 256;
+            for(let i=0; i<256; i++) {
+                const x = i * step;
+                const y = height - (fftData[i] / 120) * height;
+                if(i === 0) specCtx.moveTo(x, y);
+                else specCtx.lineTo(x, y);
+            }
+            specCtx.stroke();
+
+            // Fill Area
+            specCtx.lineTo(width, height);
+            specCtx.lineTo(0, height);
+            specCtx.fillStyle = 'rgba(16, 185, 129, 0.1)';
+            specCtx.fill();
+        }
+
+        function drawWaterfall() {
+            // Shift current waterfall down
+            const imgData = waterCtx.getImageData(0, 0, width, waterCanvas.height - 1);
+            waterCtx.putImageData(imgData, 0, 1);
+
+            // Draw new line at top
+            const step = width / 256;
+            for(let i=0; i<256; i++) {
+                const val = fftData[i];
+                let color = `rgb(0, 0, 0)`;
+                if (val > 20) color = `rgb(0, ${val*1.5}, ${val*2})`;
+                if (val > 50) color = `rgb(${val}, ${val*2}, 0)`;
+                if (val > 80) color = `rgb(${val*2.5}, 0, 0)`;
+                
+                waterCtx.fillStyle = color;
+                waterCtx.fillRect(i * step, 0, step + 1, 1);
+            }
+        }
+
+        function animate() {
+            generateNoise();
+            addWiFi(60, 40);
+            addWiFi(180, 40);
+            addBluetooth();
+            addBluetooth();
+            addDJI();
+
+            drawSpectrum();
+            drawWaterfall();
+            
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = init;
+        // Set initial classes
+        ['wifi', 'bt', 'dji'].forEach(t => document.getElementById(`card-${t}`).classList.add(`active-${t}`));
+    </script>
+</body>
+</html>

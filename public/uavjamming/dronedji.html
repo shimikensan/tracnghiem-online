@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D UAV Anatomy & EW Lab - Phân Tích Cấu Tạo & Tác Chiến Điện Tử Drone DJI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <!-- Three.js r128 & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#111827',
+                            900: '#0b1120',
+                            950: '#060a12',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #060a12;
+            color: #e2e8f0;
+            overflow: hidden;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.45);
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(6, 182, 212, 0.85);
+        }
+
+        .hud-panel {
+            background: rgba(11, 17, 32, 0.86);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(6, 182, 212, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), inset 0 0 15px rgba(6, 182, 212, 0.05);
+        }
+
+        .hud-corner {
+            position: relative;
+        }
+
+        .hud-corner::before,
+        .hud-corner::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            pointer-events: none;
+        }
+
+        .hud-corner::before {
+            top: -1px;
+            left: -1px;
+            border-top: 2px solid #06b6d4;
+            border-left: 2px solid #06b6d4;
+        }
+
+        .hud-corner::after {
+            bottom: -1px;
+            right: -1px;
+            border-bottom: 2px solid #06b6d4;
+            border-right: 2px solid #06b6d4;
+        }
+
+        /* 3D Hotspot Pins */
+        .hotspot-pin {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+            z-index: 15;
+        }
+
+        .hotspot-pin:hover {
+            transform: translate(-50%, -50%) scale(1.15);
+            z-index: 30;
+        }
+
+        .hotspot-pin.active .pin-dot {
+            background-color: #10b981;
+            box-shadow: 0 0 14px #10b981, 0 0 28px #10b981;
+            border-color: #ffffff;
+        }
+
+        .hotspot-pin.active .pin-label {
+            background: rgba(16, 185, 129, 0.95);
+            color: #042f2e;
+            font-weight: 700;
+            border-color: #34d399;
+        }
+
+        /* Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(6, 182, 212, 0.35);
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #06b6d4;
+            border: 2px solid #ffffff;
+            margin-top: -6px;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.85);
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.8);
+                opacity: 0.9;
+            }
+
+            100% {
+                transform: scale(2.2);
+                opacity: 0;
+            }
+        }
+
+        .ring-pulse::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 1.5px solid #06b6d4;
+            animation: pulse-ring 2s infinite;
+        }
+
+        /* Animated SVG Flow Lines for Block Diagram */
+        @keyframes dash-flow {
+            to {
+                stroke-dashoffset: -24;
+            }
+        }
+
+        .flow-line-active {
+            stroke-dasharray: 6 6;
+            animation: dash-flow 0.9s linear infinite;
+        }
+
+        .flow-line-jammed {
+            stroke-dasharray: 4 4;
+            animation: dash-flow 0.3s linear infinite;
+        }
+
+        .diagram-node {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .diagram-node:hover rect.node-box {
+            filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.65));
+            stroke-width: 2.5px;
+        }
+    </style>
+</head>
+
+<body class="h-screen w-screen flex flex-col select-none font-sans overflow-hidden bg-slate-950">
+
+    <!-- 3D Canvas Container (Full Background) -->
+    <div id="canvas-container" class="fixed inset-0 w-full h-full z-0"></div>
+
+    <!-- 3D HTML Labels Container -->
+    <div id="labels-container" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+    <!-- TOP HEADER BAR (Flex-shrink-0: Never overlapped by sidebars) -->
+    <header class="relative z-30 flex-shrink-0 px-3 pt-2.5 pb-1.5 pointer-events-none">
+        <div
+            class="hud-panel hud-corner px-3 py-2 rounded-xl pointer-events-auto flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand & Title -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div
+                    class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex-shrink-0 flex items-center justify-center text-cyan-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                            d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <div class="flex items-center gap-2">
+                        <span
+                            class="text-[10px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex-shrink-0">UAV
+                            EW LAB v4.1</span>
+                        <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white truncate">CẤU TẠO 3D & TÁC
+                            CHIẾN ĐIỆN TỬ DRONE DJI</h1>
+                    </div>
+                    <p class="text-[10px] text-slate-400 hidden xl:block truncate">Phân tích kiến trúc Quadcopter • Mô
+                        phỏng Chế áp RF / Giả mạo GPS & Sơ đồ khối</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons: Block Diagram, Pins, Quiz, Reset -->
+            <div class="flex items-center flex-wrap gap-1.5 ml-auto">
+                <!-- Mobile Sidebar Toggle Button -->
+                <button id="btn-mobile-list"
+                    class="lg:hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6h16M4 12h16M4 18h7" />
+                    </svg>
+                    <span>Menu & Tác chiến</span>
+                </button>
+
+                <!-- Block Diagram Trigger Button -->
+                <button id="btn-open-diagram"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/50 transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                    <svg class="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+                    </svg>
+                    <span>Sơ đồ khối</span>
+                </button>
+
+                <!-- Toggle Pins Button -->
+                <button id="btn-toggle-pins"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 transition flex items-center gap-1 whitespace-nowrap"
+                    title="Ẩn/Hiện nhãn 3D">
+                    <span id="pins-btn-label">Nhãn 3D: BẬT</span>
+                </button>
+
+                <!-- Quiz Mode Button -->
+                <button id="btn-quiz-mode"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 transition flex items-center gap-1 whitespace-nowrap">
+                    <svg class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Kiểm tra</span>
+                </button>
+
+                <!-- Reset Camera -->
+                <button id="btn-reset-cam"
+                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+                    title="Đặt lại góc nhìn 3D">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE AREA (Strictly below Header and above Footer) -->
+    <main
+        class="relative z-20 flex-1 min-h-0 px-3 py-1.5 flex items-stretch justify-between gap-3 pointer-events-none overflow-hidden">
+        <!-- LEFT SIDEBAR: TABS FOR (1) 8 SUBSYSTEMS & (2) EW SIMULATION -->
+        <aside id="left-sidebar"
+            class="w-72 sm:w-80 flex-shrink-0 hud-panel rounded-xl flex flex-col overflow-hidden pointer-events-auto transition-transform duration-300 fixed lg:static top-16 bottom-16 left-3 z-30 -translate-x-[115%] lg:translate-x-0">
+            <!-- Sidebar Mode Tabs -->
+            <div
+                class="grid grid-cols-2 gap-1 bg-slate-950/95 p-1.5 border-b border-slate-800 text-xs font-semibold flex-shrink-0">
+                <button id="tab-btn-parts"
+                    class="py-2 px-2 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+                    <span>1. Linh kiện (8)</span>
+                </button>
+                <button id="tab-btn-ew"
+                    class="py-2 px-2 rounded-lg bg-slate-900/80 text-slate-300 hover:text-rose-300 border border-transparent flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+                    <span class="relative flex h-2 w-2 flex-shrink-0">
+                        <span
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                    </span>
+                    <span>2. Tác chiến Điện tử</span>
+                </button>
+            </div>
+
+            <!-- TAB 1 CONTENT: COMPONENT LIST -->
+            <div id="tab-content-parts" class="flex-1 flex flex-col overflow-hidden min-h-0">
+                <div class="p-2.5 border-b border-slate-800/80 flex items-center gap-2 flex-shrink-0">
+                    <div class="relative flex-1 min-w-0">
+                        <input id="component-search" type="text" placeholder="Tìm linh kiện (GPS, Gimbal...)"
+                            class="w-full bg-slate-900/90 text-xs text-slate-200 placeholder-slate-500 rounded-lg pl-7 pr-2 py-1.5 border border-slate-700/80 focus:outline-none focus:border-cyan-400">
+                        <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2 top-2" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <button id="btn-overview-all"
+                        class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300 border border-slate-700 flex-shrink-0 whitespace-nowrap">Tổng
+                        thể</button>
+                </div>
+
+                <div id="component-list" class="flex-1 overflow-y-auto p-2 space-y-1.5"></div>
+            </div>
+
+            <!-- TAB 2 CONTENT: ELECTRONIC WARFARE (EW / C-UAS) LIVE SIMULATION -->
+            <div id="tab-content-ew" class="hidden flex-1 flex flex-col overflow-y-auto p-3 space-y-2.5 min-h-0">
+                <div
+                    class="p-2.5 rounded-lg bg-rose-950/30 border border-rose-500/30 text-[11px] text-slate-300 leading-relaxed flex-shrink-0">
+                    <div class="font-mono font-bold text-rose-400 uppercase mb-0.5">Bảng Điều Khiển Tác Chiến Điện Tử
+                    </div>
+                    Kích hoạt kịch bản gây nhiễu vô tuyến (RF Jamming) hoặc giả mạo tọa độ vệ tinh (GNSS Spoofing) để
+                    quan sát phản ứng của Flight Controller.
+                </div>
+
+                <!-- Scenario 1: Normal -->
+                <button data-ew="NORMAL"
+                    class="ew-scenario-btn w-full text-left p-2.5 rounded-lg border border-emerald-500/60 bg-emerald-500/15 transition flex-shrink-0">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold text-emerald-300">1. Bay Bình Thường (Normal P-GPS)</span>
+                        <span
+                            class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">NOMINAL</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 leading-snug">Khóa 18 vệ tinh L1/L2 + Sóng OcuSync 2.4/5.8GHz
+                        ổn định. Drone giữ vị trí 3D chính xác.</p>
+                </button>
+
+                <!-- Scenario 2: RF Jamming -> Failsafe RTH -->
+                <button data-ew="RF_JAM"
+                    class="ew-scenario-btn w-full text-left p-2.5 rounded-lg border border-slate-800 bg-slate-900/70 hover:border-amber-500/50 transition flex-shrink-0">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold text-amber-300">2. Chế Áp RF (2.4 & 5.8 GHz)</span>
+                        <span
+                            class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">FAILSAFE
+                            RTH</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-snug">Đứt liên kết điều khiển & video. Còn GPS nên FC
+                        tự động kích hoạt <b>Return-to-Home (RTH)</b> bay về điểm xuất phát (H).</p>
+                </button>
+
+                <!-- Scenario 3: Full Jamming (RF + GNSS) -> ATTI Wind Drift -->
+                <button data-ew="FULL_JAM"
+                    class="ew-scenario-btn w-full text-left p-2.5 rounded-lg border border-slate-800 bg-slate-900/70 hover:border-rose-500/50 transition flex-shrink-0">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold text-rose-400">3. Chế Áp Toàn Dải (RF + GNSS)</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">ATTI
+                            DRIFT</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-snug">Mất cả C2 lẫn vệ tinh GPS (0 Sats). FC không thể
+                        RTH, buộc chuyển sang <b>ATTI Mode</b> và bị gió thổi trôi dạt!</p>
+                </button>
+
+                <!-- Scenario 4: GNSS Spoofing -->
+                <button data-ew="GNSS_SPOOF"
+                    class="ew-scenario-btn w-full text-left p-2.5 rounded-lg border border-slate-800 bg-slate-900/70 hover:border-purple-500/50 transition flex-shrink-0">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-bold text-purple-300">4. Giả Mạo Tọa Độ (GNSS Spoofing)</span>
+                        <span
+                            class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">SPOOFED</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-snug">Phát tín hiệu vệ tinh giả mạo mạnh hơn sóng thật
+                        để đánh lừa bộ lọc Kalman (EKF) của Flight Controller.</p>
+                </button>
+
+                <!-- Spoofing Sub-options -->
+                <div id="spoof-suboptions"
+                    class="hidden p-2.5 rounded-lg bg-purple-950/30 border border-purple-500/40 space-y-2 flex-shrink-0">
+                    <div class="text-[10px] font-mono uppercase text-purple-300 font-semibold">Chế độ tấn công giả mạo
+                        GPS:</div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="btn-spoof-nfz"
+                            class="p-1.5 rounded text-[11px] font-semibold bg-purple-500/30 text-purple-200 border border-purple-400">
+                            Ép hạ cánh NFZ
+                        </button>
+                        <button id="btn-spoof-hijack"
+                            class="p-1.5 rounded text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-700">
+                            Dẫn dụ lệch hướng
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Flight Controller Decision Log -->
+                <div
+                    class="flex-1 flex flex-col min-h-[120px] bg-slate-950/95 rounded-lg border border-slate-800 p-2.5 font-mono flex-shrink-0">
+                    <div
+                        class="flex items-center justify-between text-[10px] text-cyan-400 border-b border-slate-800 pb-1 mb-1.5">
+                        <span>NHẬT KÝ FLIGHT CONTROLLER (EKF LOG)</span>
+                        <span class="animate-pulse">● LIVE</span>
+                    </div>
+                    <div id="fc-decision-log"
+                        class="flex-1 overflow-y-auto space-y-1 text-[10px] text-slate-300 leading-relaxed max-h-32">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legend Footer -->
+            <div
+                class="p-2 bg-slate-950/80 border-t border-slate-800/80 text-[10px] text-slate-400 flex items-center justify-between flex-shrink-0">
+                <span>Chuột trái: Xoay 3D</span>
+                <span>Cuộn: Phóng to</span>
+                <span>Chuột phải: Kéo</span>
+            </div>
+        </aside>
+
+        <!-- CENTER OVERLAY COLUMN: LIVE TELEMETRY HUD & QUIZ BANNER (Never overlaps left/right sidebars) -->
+        <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-2 pointer-events-none">
+            <!-- Center Flight Controller Live Telemetry Banner -->
+            <div id="fc-hud-banner"
+                class="hud-panel px-3.5 py-1.5 rounded-xl pointer-events-auto flex flex-wrap items-center justify-center gap-3 border-emerald-500/40 max-w-full shadow-lg">
+                <div class="flex items-center gap-2 pr-3 sm:border-r border-slate-700/80">
+                    <span id="fc-mode-dot"
+                        class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
+                    <div>
+                        <span class="text-[9px] font-mono uppercase text-slate-400 block leading-none mb-0.5">CHẾ ĐỘ
+                            FLIGHT CONTROLLER</span>
+                        <span id="fc-mode-badge" class="text-xs font-mono font-bold text-emerald-400">P-GPS (GIỮ VỊ TRÍ
+                            3D)</span>
+                    </div>
+                </div>
+                <div class="hidden xl:flex items-center gap-4 text-[11px] font-mono">
+                    <div>
+                        <span class="text-slate-500 block text-[9px] leading-none mb-0.5">LIÊN KẾT C2/VIDEO</span>
+                        <span id="hud-rf-status" class="text-cyan-300 font-semibold">OcuSync: 100%</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-500 block text-[9px] leading-none mb-0.5">VỆ TINH GNSS</span>
+                        <span id="hud-gnss-status" class="text-emerald-400 font-semibold">18 Sats (L1/L2)</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-500 block text-[9px] leading-none mb-0.5">ĐỘ CAO / VẬN TỐC</span>
+                        <span id="hud-alt-vel" class="text-amber-300 font-semibold">ALT: 45.0m | 0.0m/s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUIZ MODE BANNER -->
+            <div id="quiz-banner"
+                class="hidden w-full max-w-lg hud-panel border-emerald-500/60 rounded-xl p-3.5 shadow-2xl pointer-events-auto">
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span
+                            class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase bg-emerald-500 text-slate-950 rounded">SÁT
+                            HẠCH NHẬN DIỆN KỸ THUẬT</span>
+                        <span id="quiz-progress" class="text-xs font-mono text-emerald-300">Câu 1/8</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="quiz-score" class="text-xs font-mono text-cyan-300">Điểm: 0</span>
+                        <button id="btn-close-quiz"
+                            class="text-slate-400 hover:text-white text-xs px-2 py-0.5 rounded bg-slate-800">Đóng</button>
+                    </div>
+                </div>
+                <p id="quiz-question" class="text-xs sm:text-sm font-medium text-white leading-snug mb-2"></p>
+                <div id="quiz-feedback"
+                    class="text-xs font-mono text-slate-400 flex items-center justify-between gap-2"></div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR: TECHNICAL DEEP-DIVE -->
+        <aside id="right-sidebar"
+            class="w-80 sm:w-96 flex-shrink-0 hud-panel hud-corner rounded-xl flex flex-col overflow-hidden pointer-events-auto transition-transform duration-300 fixed lg:static top-16 bottom-16 right-3 z-30 translate-x-[115%] lg:translate-x-0">
+            <div
+                class="p-3 border-b border-slate-800/90 bg-slate-900/60 flex items-start justify-between gap-2 flex-shrink-0">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="detail-badge"
+                            class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">HỆ
+                            THỐNG TỔNG THỂ</span>
+                        <span id="detail-code" class="text-[10px] font-mono text-slate-400">UAV-QUAD-00</span>
+                    </div>
+                    <h2 id="detail-title" class="text-sm sm:text-base font-bold text-white leading-snug">Tổng quan Kiến
+                        trúc Quadcopter DJI</h2>
+                </div>
+                <button id="btn-toggle-right" class="lg:hidden text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs leading-relaxed min-h-0">
+                <div class="p-3 rounded-lg bg-slate-900/90 border border-slate-800">
+                    <h3
+                        class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 mb-1 flex items-center gap-1.5">
+                        <span>Chức năng & Nguyên lý hoạt động</span>
+                    </h3>
+                    <p id="detail-function" class="text-slate-300 text-xs leading-relaxed"></p>
+                </div>
+
+                <div>
+                    <h3 class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 mb-1.5">
+                        Thông số kỹ thuật điển hình
+                    </h3>
+                    <div id="detail-specs" class="grid grid-cols-1 gap-1.5"></div>
+                </div>
+
+                <div class="p-3 rounded-lg bg-amber-950/25 border border-amber-500/30">
+                    <h3 class="text-[11px] font-mono uppercase tracking-wider text-amber-400 mb-1.5">
+                        Đặc trưng Tín hiệu & Điểm yếu Tác chiến Điện tử
+                    </h3>
+                    <ul id="detail-vulnerability" class="space-y-1.5 text-slate-300 list-disc pl-4"></ul>
+                </div>
+
+                <div class="pt-1 flex items-center gap-2">
+                    <button id="btn-isolate-part"
+                        class="flex-1 py-2 px-3 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 font-medium text-xs transition flex items-center justify-center gap-1.5">
+                        <span>Tách riêng bộ phận này</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- INTERACTIVE BLOCK DIAGRAM MODAL (Power & Data Flow) -->
+    <div id="diagram-modal"
+        class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-filter backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+        <div class="hud-panel hud-corner w-full max-w-5xl rounded-2xl overflow-hidden flex flex-col max-h-[90vh] border-cyan-500/40 shadow-2xl">
+            <!-- Modal Header -->
+            <div class="p-3.5 sm:px-5 sm:py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 flex-shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-3 h-3 rounded-full bg-cyan-400 animate-pulse"></span>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-white tracking-tight">SƠ ĐỒ KHỐI KIẾN TRÚC & LUỒNG NĂNG LƯỢNG / DỮ LIỆU UAV</h2>
+                        <p class="text-[11px] text-slate-400 font-mono hidden sm:block">Nhấp vào một khối để liên kết trực tiếp tới mô hình 3D • Tự động đổi màu khi bị chế áp</p>
+                    </div>
+                </div>
+
+                <!-- Legend & Filter -->
+                <div class="flex items-center gap-3">
+                    <div
+                        class="hidden sm:flex items-center gap-3 text-[11px] font-mono bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
+                        <span class="flex items-center gap-1.5 text-amber-400"><span
+                                class="w-3 h-0.5 bg-amber-400 inline-block"></span> Nguồn Điện (Power)</span>
+                        <span class="flex items-center gap-1.5 text-cyan-400"><span
+                                class="w-3 h-0.5 bg-cyan-400 inline-block"></span> Dữ Liệu (Data/Control)</span>
+                        <span class="flex items-center gap-1.5 text-emerald-400"><span
+                                class="w-3 h-0.5 bg-emerald-400 inline-block"></span> Vô tuyến RF/GNSS</span>
+                    </div>
+                    <button id="btn-close-diagram"
+                        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 border border-slate-700 text-xs font-semibold transition">
+                        Đóng (ESC)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive SVG Block Diagram Canvas -->
+            <div class="flex-1 overflow-auto p-4 bg-slate-950/90 flex items-center justify-center">
+        <svg id="architecture-svg" viewBox="0 0 980 500" class="w-full h-auto max-h-[68vh] select-none">
+            <defs>
+                <marker id="arrow-power" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6"
+                    orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+                </marker>
+                <marker id="arrow-data" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6"
+                    orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#06b6d4" />
+                </marker>
+                <marker id="arrow-rf" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6"
+                    orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+                </marker>
+                <marker id="arrow-jam" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6"
+                    orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e" />
+                </marker>
+            </defs>
+
+            <!-- Background Subtle Grid -->
+            <pattern id="diag-grid" width="25" height="25" patternUnits="userSpaceOnUse">
+                <path d="M 25 0 L 0 0 0 25" fill="none" stroke="rgba(30, 41, 59, 0.5)" stroke-width="1" />
+            </pattern>
+            <rect width="980" height="500" fill="url(#diag-grid)" rx="12" />
+
+            <!-- ================= POWER LINES (AMBER) ================= -->
+            <!-- Battery to ESC 4-in-1 (15.2V High Current) -->
+            <path d="M 210 110 L 375 110" stroke="#f59e0b" stroke-width="3" fill="none" class="flow-line-active"
+                marker-end="url(#arrow-power)" />
+            <text x="292" y="100" fill="#fbbf24" font-size="10" font-family="JetBrains Mono" text-anchor="middle">15.2V
+                DC (4S High-Amp)</text>
+
+            <!-- ESC to 4 BLDC Motors (3-Phase PWM) -->
+            <path d="M 555 110 L 720 110" stroke="#f59e0b" stroke-width="3" fill="none" class="flow-line-active"
+                marker-end="url(#arrow-power)" />
+            <text x="638" y="100" fill="#fbbf24" font-size="10" font-family="JetBrains Mono" text-anchor="middle">3-Pha
+                Xung PWM (40A)</text>
+
+            <!-- Battery PMU/BEC 5V/12V to Flight Controller -->
+            <path d="M 120 155 L 120 265 L 375 265" stroke="#f59e0b" stroke-width="2" fill="none"
+                class="flow-line-active" marker-end="url(#arrow-power)" />
+            <text x="235" y="255" fill="#fbbf24" font-size="10" font-family="JetBrains Mono" text-anchor="middle">BEC 5V
+                / 3.3V Logic + I2C BMS</text>
+
+            <!-- ================= DATA & CONTROL LINES (CYAN / EMERALD) ================= -->
+            <!-- FC to ESC (DShot / FOC Control & RPM Telemetry) -->
+            <path d="M 465 225 L 465 155" stroke="#06b6d4" stroke-width="2.5" fill="none" class="flow-line-active"
+                marker-end="url(#arrow-data)" />
+            <text x="535" y="193" fill="#22d3ee" font-size="10" font-family="JetBrains Mono"
+                text-anchor="middle">DShot600 / RPM</text>
+
+            <!-- GNSS to Flight Controller (UART) -->
+            <path id="svg-link-gnss" d="M 230 390 L 395 315" stroke="#10b981" stroke-width="2.5" fill="none"
+                class="flow-line-active" marker-end="url(#arrow-rf)" />
+            <text id="svg-text-gnss" x="285" y="345" fill="#34d399" font-size="10" font-family="JetBrains Mono"
+                text-anchor="middle">UART (NMEA/UBX 10Hz)</text>
+
+            <!-- Vision & Optical Flow to Flight Controller (MIPI CSI) -->
+            <path d="M 465 385 L 465 315" stroke="#06b6d4" stroke-width="2.5" fill="none" class="flow-line-active"
+                marker-end="url(#arrow-data)" />
+            <text x="530" y="355" fill="#22d3ee" font-size="10" font-family="JetBrains Mono" text-anchor="middle">MIPI +
+                ToF Altitude</text>
+
+            <!-- Flight Controller to Gimbal & EO/IR Camera -->
+            <path d="M 555 260 L 720 245" stroke="#06b6d4" stroke-width="2" fill="none" class="flow-line-active"
+                marker-end="url(#arrow-data)" />
+            <text x="638" y="238" fill="#22d3ee" font-size="10" font-family="JetBrains Mono" text-anchor="middle">CAN /
+                Gimbal Pitch-Yaw</text>
+
+            <!-- Gimbal Camera High-Bitrate Video to OcuSync SDR -->
+            <path d="M 810 290 L 810 375" stroke="#06b6d4" stroke-width="2.5" fill="none" class="flow-line-active"
+                marker-end="url(#arrow-data)" />
+            <text x="875" y="338" fill="#22d3ee" font-size="10" font-family="JetBrains Mono"
+                text-anchor="middle">H.264/H.265 MIPI</text>
+
+            <!-- OcuSync SDR to Flight Controller (C2 Uplink & Telemetry Downlink) -->
+            <path id="svg-link-rf" d="M 720 415 L 555 295" stroke="#10b981" stroke-width="2.5" fill="none"
+                class="flow-line-active" marker-end="url(#arrow-rf)" />
+            <text id="svg-text-rf" x="645" y="378" fill="#34d399" font-size="10" font-family="JetBrains Mono"
+                text-anchor="middle">C2 S-Bus / Telemetry</text>
+
+            <!-- ================= INTERACTIVE COMPONENT BLOCKS ================= -->
+            <!-- 1. BATTERY & BMS -->
+            <g class="diagram-node" data-comp="battery" transform="translate(30, 65)">
+                <rect class="node-box" width="180" height="88" rx="10" fill="#0f172a" stroke="#f59e0b"
+                    stroke-width="2" />
+                <text x="90" y="26" fill="#fbbf24" font-size="11" font-family="JetBrains Mono" font-weight="bold"
+                    text-anchor="middle">08. PIN LIPO 4S & BMS</text>
+                <text x="90" y="46" fill="#e2e8f0" font-size="11" text-anchor="middle">15.2V - 5000mAh + PMU</text>
+                <text x="90" y="66" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono"
+                    text-anchor="middle">Giám sát áp cell & Nhiệt độ</text>
+            </g>
+
+            <!-- 2. ESC 4-IN-1 (Part of FC/Avionics) -->
+            <g class="diagram-node" data-comp="fc_imu" transform="translate(375, 65)">
+                <rect class="node-box" width="180" height="88" rx="10" fill="#0f172a" stroke="#f59e0b"
+                    stroke-width="2" />
+                <text x="90" y="26" fill="#fbbf24" font-size="11" font-family="JetBrains Mono" font-weight="bold"
+                    text-anchor="middle">04B. MẠCH ĐIỀU TỐC ESC</text>
+                <text x="90" y="46" fill="#e2e8f0" font-size="11" text-anchor="middle">4-in-1 FOC Sinusoidal</text>
+                <text x="90" y="66" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono"
+                    text-anchor="middle">Biến đổi DC → 3 Pha xoay chiều</text>
+            </g>
+
+            <!-- 3. PROPULSION (4 BLDC MOTORS & PROPS) -->
+            <g class="diagram-node" data-comp="propulsion" transform="translate(720, 65)">
+                <rect class="node-box" width="220" height="88" rx="10" fill="#0f172a" stroke="#f59e0b"
+                    stroke-width="2" />
+                <text x="110" y="26" fill="#fbbf24" font-size="11" font-family="JetBrains Mono" font-weight="bold"
+                    text-anchor="middle">02. 4 ĐỘNG CƠ BLDC & CÁNH</text>
+                <text x="110" y="46" fill="#e2e8f0" font-size="11" text-anchor="middle">2 Thuận (CW) + 2 Ngược
+                    (CCW)</text>
+                <text x="110" y="66" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono"
+                    text-anchor="middle">Tạo lực nâng & Roll/Pitch/Yaw</text>
+            </g>
+
+            <!-- 4. CENTRAL FLIGHT CONTROLLER & IMU -->
+            <g class="diagram-node" data-comp="fc_imu" transform="translate(375, 225)">
+                <rect id="svg-box-fc" class="node-box" width="180" height="90" rx="12" fill="#042f2e" stroke="#06b6d4"
+                    stroke-width="2.5" />
+                <text x="90" y="25" fill="#22d3ee" font-size="11.5" font-family="JetBrains Mono" font-weight="bold"
+                    text-anchor="middle">04A. FLIGHT CONTROLLER</text>
+                <text x="90" y="45" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">Dual-IMU +
+                    Baro + Mag</text>
+                <text id="svg-fc-state-text" x="90" y="68" fill="#34d399" font-size="10" font-family="JetBrains Mono"
+                    text-anchor="middle">STATE: P-GPS HOLD</text>
+            </g>
+
+            <!-- 5. GNSS MODULE -->
+            <g class="diagram-node" data-comp="gnss" transform="translate(30, 375)">
+                <rect id="svg-box-gnss" class="node-box" width="200" height="88" rx="10" fill="#0f172a" stroke="#10b981"
+                    stroke-width="2" />
+                <text x="100" y="26" fill="#34d399" font-size="11" font-family="JetBrains Mono" font-weight="bold"
+                    text-anchor="middle">05. MODULE VỆ TINH GNSS</text>
+                <text x="100" y="46" fill="#e2e8f0" font-size="11" text-anchor="middle">GPS / GLONASS / BeiDou</text>
+                <text id="svg-gnss-subtext" x="100" y="66" fill="#10b981" font-size="9.5" font-family="JetBrains Mono"
+                    text-anchor="middle">Thu sóng L1/L2: 18 Vệ tinh</text>
+            </g>
+
+            <!-- 6. VISION & OPTICAL FLOW SENSORS -->
+            <g class="diagram-node" data-comp="vision_sensors" transform="translate(365, 385)">
+                <rect class="node-box" width="200" height="82" rx="10" fill="#0f172a" stroke="#06b6d4"
+                    stroke-width="2" />
+                <text x="100" y="25" fill="#22d3ee" font-size="11" font-family="JetBrains Mono" font-weight="bold"
+                    text-anchor="middle">07. THỊ GIÁC & OPTICAL FLOW</text>
+                <text x="100" y="44" fill="#e2e8f0" font-size="11" text-anchor="middle">Camera Stereo 360° + ToF</text>
+                <text x="100" y="63" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono"
+                    text-anchor="middle">Giữ vị trí tầm thấp & Tránh vật cản</text>
+            </g>
+
+            <!-- 7. GIMBAL & EO/IR CAMERA -->
+            <g class="diagram-node" data-comp="gimbal" transform="translate(720, 200)">
+                <rect class="node-box" width="220" height="88" rx="10" fill="#0f172a" stroke="#06b6d4"
+                    stroke-width="2" />
+                <text x="110" y="26" fill="#22d3ee" font-size="11" font-family="JetBrains Mono" font-weight="bold"
+                    text-anchor="middle">03. GIMBAL 3 TRỤC & CAMERA</text>
+                <text x="110" y="46" fill="#e2e8f0" font-size="11" text-anchor="middle">Cảm biến CMOS 4K + Ảnh
+                    nhiệt</text>
+                <text x="110" y="66" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Ổn
+                    định quang học ±0.005°</text>
+            </g>
+
+            <!-- 8. OCUSYNC RF TRANSCEIVER -->
+            <g class="diagram-node" data-comp="rf_transceiver" transform="translate(720, 375)">
+                <rect id="svg-box-rf" class="node-box" width="220" height="88" rx="10" fill="#0f172a" stroke="#10b981"
+                    stroke-width="2" />
+                <text x="110" y="26" fill="#34d399" font-size="11" font-family="JetBrains Mono" font-weight="bold"
+                    text-anchor="middle">06. THU PHÁT VÔ TUYẾN RF</text>
+                <text x="110" y="46" fill="#e2e8f0" font-size="11" text-anchor="middle">OcuSync 2.4 / 5.8 GHz
+                    MIMO</text>
+                <text id="svg-rf-subtext" x="110" y="66" fill="#10b981" font-size="9.5" font-family="JetBrains Mono"
+                    text-anchor="middle">C2 Link + Video Downlink + RemoteID</text>
+            </g>
+
+            <!-- 9. AIRFRAME & MECHANICAL STRUCTURE -->
+            <g class="diagram-node" data-comp="airframe" transform="translate(30, 225)">
+                <rect class="node-box" width="180" height="80" rx="10" fill="#0f172a" stroke="#64748b"
+                    stroke-width="1.5" />
+                <text x="90" y="25" fill="#cbd5e1" font-size="11" font-family="JetBrains Mono" font-weight="bold"
+                    text-anchor="middle">01. KHUNG THÂN & TAY GẬP</text>
+                <text x="90" y="45" fill="#94a3b8" font-size="10.5" text-anchor="middle">Composite Sợi Carbon + Đế
+                    Nhôm</text>
+                <text x="90" y="63" fill="#64748b" font-size="9.5" font-family="JetBrains Mono"
+                    text-anchor="middle">RCS: ~0.01m² • Tản nhiệt</text>
+            </g>
+        </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM FLOATING CONTROL TOOLBAR (Flex-shrink-0) -->
+    <footer class="relative z-30 flex-shrink-0 px-3 pb-2.5 pt-1 flex justify-center pointer-events-none">
+        <div
+            class="hud-panel hud-corner px-4 py-2 rounded-xl pointer-events-auto flex flex-wrap items-center justify-center gap-3 sm:gap-5 max-w-4xl w-full">
+            <!-- Exploded View Button & Slider -->
+            <div class="flex items-center gap-2.5 pr-3 sm:border-r border-slate-700/80">
+                <button id="btn-explode-toggle"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 transition flex items-center gap-1.5">
+                    <span id="explode-btn-text">Phân rã: 0%</span>
+                </button>
+                <div class="flex items-center w-24 sm:w-32">
+                    <input id="explode-slider" type="range" min="0" max="100" value="0" class="w-full">
+                </div>
+            </div>
+
+            <!-- X-Ray Mode Toggle -->
+            <button id="btn-xray-toggle"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+                <span>Chế độ X-Quang</span>
+            </button>
+
+            <!-- Flight & Signal Simulation Toggle -->
+            <button id="btn-sim-toggle"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>Sóng RF & Khí động: BẬT</span>
+            </button>
+
+            <!-- Propeller Speed Control -->
+            <div class="hidden md:flex items-center gap-2 pl-2 border-l border-slate-700/80 text-xs">
+                <span class="text-slate-400 font-mono text-[11px]">RPM:</span>
+                <select id="select-rpm"
+                    class="bg-slate-900 text-cyan-300 border border-slate-700 rounded px-2 py-1 text-xs font-mono focus:outline-none">
+                    <option value="0">0 RPM (Tắt máy)</option>
+                    <option value="1" selected>5,400 RPM (Hover)</option>
+                    <option value="2.2">9,800 RPM (Tăng tốc)</option>
+                </select>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /***********************************************************************
+         * 1. TECHNICAL DATABASE FOR DJI QUADCOPTER ANATOMY (VIETNAMESE)
+         ***********************************************************************/
+        const DRONE_COMPONENTS = {
+            overview: {
+                id: 'overview',
+                code: 'UAV-QUAD-00',
+                badge: 'TỔNG QUAN HỆ THỐNG',
+                name: 'Tổng quan Kiến trúc Quadcopter DJI',
+                shortName: 'Tổng quan Drone',
+                function: 'Dòng Drone Quadcopter tiêu chuẩn (DJI Mavic / Air series) sử dụng cấu hình 4 cánh quạt điều tốc độc lập cùng cơ cấu cánh tay gập gọn. Sự kết hợp giữa bộ điều khiển bay (Flight Controller), định vị vệ tinh đa băng tần (GNSS), cảm biến thị giác 360° và đường truyền số OcuSync giúp thiết bị bay ổn định cao, tự động giữ vị trí và truyền video độ phân giải cao ở khoảng cách xa.',
+                specs: [
+                    { label: 'Cấu hình khí động học', value: 'Quadcopter chữ X (4 cánh tay gập)' },
+                    { label: 'Trọng lượng cất cánh', value: '595g – 895g (dòng Air / Mavic)' },
+                    { label: 'Vận tốc bay tối đa', value: '19 – 21 m/s (~ 68 - 75 km/h)' },
+                    { label: 'Trần bay thực tế', value: '5.000m - 6.000m trên mực nước biển' },
+                    { label: 'Thời gian hoạt động', value: '31 – 46 phút (điều kiện tiêu chuẩn)' }
+                ],
+                vulnerabilities: [
+                    'Tiết diện phản xạ radar (RCS) rất nhỏ (~0.01 - 0.05 m²) do thân vỏ làm bằng nhựa tổng hợp và sợi carbon.',
+                    'Phụ thuộc chặt chẽ vào liên kết vô tuyến 2.4/5.8 GHz và tín hiệu vệ tinh GNSS để thực hiện nhiệm vụ tầm xa.',
+                    'Có thể bị kích hoạt chế độ RTH hoặc chuyển sang trôi tự do (ATTI mode) khi bị chế áp điện tử đa băng tần.'
+                ],
+                cameraPos: { x: 4.8, y: 3.4, z: 5.2 },
+                lookAt: { x: 0, y: 0.2, z: 0 }
+            },
+            airframe: {
+                id: 'airframe',
+                code: 'STR-FRM-01',
+                badge: 'KHUNG THÂN & KHÍ ĐỘNG',
+                name: 'Khung thân & Cánh tay gập (Airframe & Foldable Arms)',
+                shortName: 'Khung thân & Tay gập',
+                function: 'Là bộ xương chịu lực chính của toàn bộ UAV, kết nối 4 cụm động cơ với khoang điện tử trung tâm. Thiết kế khí động học tối ưu lực cản gió khi bay tiến và tích hợp cơ cấu bản lề gập 2 chiều giúp thu gọn kích thước khi cơ động.',
+                specs: [
+                    { label: 'Vật liệu chế tạo', value: 'Composite Sợi Carbon & Nhựa Polycarbonate' },
+                    { label: 'Chiều dài cơ sở (Wheelbase)', value: '350mm – 380mm (khi mở cánh)' },
+                    { label: 'Hệ thống tản nhiệt', value: 'Khe hút gió mũi + Đế tản nhiệt nhôm dưới bụng' },
+                    { label: 'Tiết diện phản xạ Radar (RCS)', value: '~ 0.01 - 0.03 m² (băng tần X)' }
+                ],
+                vulnerabilities: [
+                    'Vật liệu nhựa composite hầu như trong suốt với sóng vô tuyến, chỉ các bộ phận kim loại (mô-tơ, pin, bảng mạch) mới phản xạ sóng radar.',
+                    'Cơ cấu khớp gập cánh tay là điểm yếu cơ học nếu chịu va đập mạnh hoặc rung lắc cộng hưởng khi cánh quạt bị mẻ.'
+                ],
+                cameraPos: { x: 3.8, y: 2.5, z: 3.8 },
+                lookAt: { x: 0, y: 0.1, z: 0 },
+                hotspot: { x: 0.95, y: 0.15, z: -0.65 }
+            },
+            propulsion: {
+                id: 'propulsion',
+                code: 'PRP-MOT-02',
+                badge: 'HỆ ĐỘNG LỰC & CÁNH QUẠT',
+                name: 'Động cơ Không chổi than & Cánh quạt (BLDC Motors & Props)',
+                shortName: 'Động cơ & Cánh quạt',
+                function: 'Bao gồm 4 động cơ điện một chiều không chổi than (BLDC Outrunner) gắn trực tiếp vào 4 cánh quạt (2 cánh quay thuận CW và 2 cánh quay ngược CCW để triệt tiêu mô-men xoắn phản lực). Thay đổi vận tốc góc của từng cặp cánh giúp drone thực hiện Roll, Pitch, Yaw và nâng/hạ độ cao.',
+                specs: [
+                    { label: 'Loại động cơ', value: '3 pha BLDC Outrunner (Nam châm Neodymium)' },
+                    { label: 'Tốc độ vòng quay', value: '5.000 RPM (Hover) đến 11.500 RPM (Max)' },
+                    { label: 'Điều khiển tốc độ (ESC)', value: 'Xung PWM / FOC 3 pha điều biến tần số cao' },
+                    { label: 'Thiết kế cánh quạt', value: 'Cánh gập nhanh, đầu cánh cong giảm ồn khí động' }
+                ],
+                vulnerabilities: [
+                    'Đặc trưng âm thanh (Acoustic Signature): Phát ra âm thanh tần số cơ bản từ 150Hz – 450Hz, có thể bị phát hiện bởi mảng micro định hướng.',
+                    'Đặc trưng nhiệt (IR Signature): Cuộn dây động cơ và mạch ESC tỏa nhiệt mạnh (45°C - 70°C), dễ lộ diện trên camera ảnh nhiệt FLIR.',
+                    'Hiệu ứng Micro-Doppler: Cánh quạt quay tốc độ cao tạo phổ điều tần đặc trưng giúp radar phân biệt được drone với chim trời.'
+                ],
+                cameraPos: { x: 3.2, y: 2.2, z: 2.8 },
+                lookAt: { x: 1.55, y: 0.35, z: 1.45 },
+                hotspot: { x: 1.55, y: 0.48, z: 1.45 }
+            },
+            gimbal: {
+                id: 'gimbal',
+                code: 'OPT-GMB-03',
+                badge: 'QUANG ĐIỆN TỬ & GIMBAL',
+                name: 'Cụm Camera EO/IR & Gimbal 3 Trục (3-Axis Gimbal Camera)',
+                shortName: 'Camera & Gimbal 3 trục',
+                function: 'Hệ thống treo cơ điện tử 3 trục (Pitch, Roll, Yaw) sử dụng động cơ không chổi than siêu nhạy kết hợp cảm biến IMU riêng biệt để triệt tiêu hoàn toàn rung động của thân máy bay. Tích hợp cụm camera kép (Cảm biến CMOS góc rộng + Ống kính Tele hoặc Cảm biến nhiệt IR).',
+                specs: [
+                    { label: 'Độ ổn định cơ học', value: '3 trục (Tilt, Roll, Pan) • Sai số góc ±0.005°' },
+                    { label: 'Phạm vi góc gập (Pitch)', value: '-90° (nhìn thẳng xuống đất) đến +35°' },
+                    { label: 'Cảm biến hình ảnh', value: 'CMOS 4/3" hoặc 1", 20MP - 48MP, 4K/60fps' },
+                    { label: 'Khả năng Zoom / Đa phổ', value: 'Zoom lai 28x - 56x / Tùy chọn ảnh nhiệt 640×512' }
+                ],
+                vulnerabilities: [
+                    'Thấu kính quang học có hiện tượng phản xạ ngược (Cat-eye effect) khi bị chiếu bởi tia laser trinh sát quang học.',
+                    'Cảm biến CMOS có thể bị chói lóa tạm thời hoặc hư hại điểm ảnh nếu bị chiếu trực tiếp bằng nguồn Laser công suất cao.'
+                ],
+                cameraPos: { x: 1.8, y: 0.9, z: 2.8 },
+                lookAt: { x: 0, y: -0.15, z: 1.25 },
+                hotspot: { x: 0, y: -0.18, z: 1.35 }
+            },
+            fc_imu: {
+                id: 'fc_imu',
+                code: 'AVN-FCC-04',
+                badge: 'ĐIỀU KHIỂN BAY & QUÁN TÍNH',
+                name: 'Bộ Điều khiển Bay, IMU, Khí áp & ESC (Flight Controller)',
+                shortName: 'Mạch Điều khiển bay & IMU',
+                function: 'Là "bộ não" trung tâm của UAV. Thu thập dữ liệu thời gian thực từ Con quay hồi chuyển & Gia tốc kế (IMU 6 trục), Cảm biến áp suất khí quyển (Barometer), Từ kế (La bàn số) và GNSS thông qua thuật toán lọc Kalman mở rộng (EKF) để tính toán tư thế bay và xuất lệnh điều tốc xuống 4 mạch ESC.',
+                specs: [
+                    { label: 'Vi xử lý trung tâm', value: 'SoC đa nhân ARM Cortex + DSP thị giác máy tính' },
+                    { label: 'Hệ thống IMU dự phòng', value: 'Dual-IMU (Gia tốc kế + Gyro MEMS giảm chấn)' },
+                    { label: 'Cảm biến độ cao', value: 'Barometer (Khí áp kế) kết hợp ToF ở độ cao thấp' },
+                    { label: 'Mạch điều tốc (ESC)', value: '4 kênh FOC thông minh, phản hồi dòng & RPM' }
+                ],
+                vulnerabilities: [
+                    'Khi đứt liên kết điều khiển RF nhưng còn GPS, FC tự động kích hoạt trạng thái Failsafe RTH (quay về điểm xuất phát).',
+                    'Khi mất cả tín hiệu vệ tinh GNSS lẫn điều khiển vô tuyến (C2), Flight Controller chuyển sang chế độ quán tính (ATTI Mode), chỉ giữ thăng bằng chứ không giữ được vị trí ngang khi có gió.'
+                ],
+                cameraPos: { x: 2.4, y: 2.2, z: 2.2 },
+                lookAt: { x: 0, y: 0.1, z: 0 },
+                hotspot: { x: 0, y: 0.08, z: 0.1 }
+            },
+            gnss: {
+                id: 'gnss',
+                code: 'NAV-GNS-05',
+                badge: 'ĐỊNH VỊ VỆ TINH GNSS',
+                name: 'Module Định vị Vệ tinh Đa hệ thống (GNSS L1/L2 Module)',
+                shortName: 'Module Vệ tinh GNSS',
+                function: 'Đặt ở vị trí cao nhất dưới nắp lưng của drone (có tấm đồng chắn nhiễu EMI bên dưới). Thu nhận tín hiệu từ nhiều chòm sao vệ tinh để xác định tọa độ 3D, vận tốc mặt đất, hỗ trợ giữ vị trí tự động (P-GPS), bay theo lộ trình (Waypoint) và tự động quay về điểm xuất phát (RTH).',
+                specs: [
+                    { label: 'Hệ thống vệ tinh hỗ trợ', value: 'GPS + GLONASS + BeiDou + Galileo' },
+                    { label: 'Băng tần thu', value: 'L1 (1575.42 MHz) / L2 / L5 • Anten gốm RHCP' },
+                    { label: 'Độ chính xác giữ vị trí', value: '±0.5m (Ngang) / ±0.5m (Dọc)' },
+                    { label: 'Tốc độ cập nhật tọa độ', value: '10 Hz – 20 Hz qua giao tiếp UART' }
+                ],
+                vulnerabilities: [
+                    'Chế áp vệ tinh (GNSS Jamming): Tín hiệu vệ tinh khi tới mặt đất rất yếu (~ -130 dBm), dễ bị máy gây nhiễu băng tần L1/L2 làm mất khóa vệ tinh, buộc drone phải chuyển sang ATTI mode.',
+                    'Giả mạo tọa độ (GNSS Spoofing): Nếu bị phát tín hiệu vệ tinh giả mạo công suất lớn hơn, drone có thể nhận sai tọa độ (tưởng đang ở trong vùng cấm bay NFZ sân bay) và tự động hạ cánh cưỡng bức hoặc bay lệch hướng.'
+                ],
+                cameraPos: { x: 2.2, y: 2.8, z: 2.2 },
+                lookAt: { x: 0, y: 0.55, z: -0.1 },
+                hotspot: { x: 0, y: 0.42, z: -0.15 }
+            },
+            rf_transceiver: {
+                id: 'rf_transceiver',
+                code: 'COM-RFX-06',
+                badge: 'TRUYỀN DẪN VÔ TUYẾN & REMOTE ID',
+                name: 'Hệ thống Thu phát Vô tuyến & Anten OcuSync (RF Transceiver)',
+                shortName: 'Thu phát Vô tuyến RF',
+                function: 'Đảm nhiệm 3 luồng thông tin: (1) Thu lệnh điều khiển từ tay cầm (Uplink C2), (2) Truyền luồng video trực tiếp và thông số bay về mặt đất (Downlink Telemetry/Video), và (3) Phát quảng bá gói tin định danh điện tử (Remote ID). Các anten lưỡng cực được tích hợp trong 2 chân đáp phía trước.',
+                specs: [
+                    { label: 'Giao thức truyền dẫn', value: 'DJI OcuSync (O2 / O3 / O4) • OFDM nhảy tần' },
+                    { label: 'Dải tần hoạt động', value: '2.400 – 2.4835 GHz & 5.725 – 5.850 GHz' },
+                    { label: 'Cấu hình Anten', value: '2T4R MIMO tích hợp trong 2 chân đáp trước' },
+                    { label: 'Công suất bức xạ (EIRP)', value: '20 dBm (CE) đến 33 dBm (FCC) • Tầm xa 15km' }
+                ],
+                vulnerabilities: [
+                    'Phát xạ vô tuyến liên tục (RF Signature): Luồng Downlink truyền video băng thông rộng (20-40 MHz) phát sóng liên tục, giúp hệ thống trinh sát vô tuyến (RF Direction Finding) định vị được cả Drone và người điều khiển.',
+                    'Gây nhiễu đường truyền (RF Jamming): Khi cả 2 băng tần 2.4GHz và 5.8GHz bị nhiễu áp chế, liên kết C2 bị đứt (Failsafe Trigger), kích hoạt hành vi RTH tự động.'
+                ],
+                cameraPos: { x: 2.6, y: 0.8, z: 3.0 },
+                lookAt: { x: 1.4, y: -0.1, z: 1.3 },
+                hotspot: { x: 1.48, y: -0.05, z: 1.42 }
+            },
+            vision_sensors: {
+                id: 'vision_sensors',
+                code: 'SEN-VIS-07',
+                badge: 'THỊ GIÁC MÁY TÍNH & QUANG LƯU',
+                name: 'Cảm biến Tránh vật cản & Định vị Bụng (Vision & Optical Flow)',
+                shortName: 'Cảm biến Thị giác & ToF',
+                function: 'Bao gồm các cặp camera lập thể (Stereo Vision) ở mũi/đuôi máy bay để dựng bản đồ chiều sâu 3D tránh chướng ngại vật, kết hợp cùng cụm Cảm biến Quang lưu (Optical Flow Camera) và Đo xa hồng ngoại (ToF) dưới bụng giúp drone khóa vị trí so với mặt đất ở độ cao thấp.',
+                specs: [
+                    { label: 'Tránh vật cản', value: 'Camera Fisheye / Stereo đa hướng' },
+                    { label: 'Định vị dưới bụng (VPS)', value: 'Camera Optical Flow + Cảm biến ToF hồng ngoại' },
+                    { label: 'Độ cao hoạt động VPS', value: 'Hiệu quả từ 0.5m đến 30m so với mặt đất' },
+                    { label: 'Giao tiếp dữ liệu', value: 'MIPI CSI-2 tốc độ cao về DSP xử lý ảnh' }
+                ],
+                vulnerabilities: [
+                    'Mất tác dụng ở độ cao lớn (>30m): Khi bị chế áp GPS ở độ cao trên 30m, cảm biến Optical Flow dưới bụng không thể bám địa hình, khiến drone bị trôi tự do theo gió.',
+                    'Bề mặt đồng nhất (mặt nước, cát mịn) hoặc ban đêm thiếu sáng làm thuật toán Optical Flow mất điểm tham chiếu.'
+                ],
+                cameraPos: { x: 2.2, y: -1.4, z: 2.5 },
+                lookAt: { x: 0, y: -0.35, z: 0.2 },
+                hotspot: { x: 0, y: -0.32, z: 0.15 }
+            },
+            battery: {
+                id: 'battery',
+                code: 'PWR-BAT-08',
+                badge: 'NĂNG LƯỢNG & QUẢN LÝ PIN',
+                name: 'Pin Thông minh LiPo 4S & Hệ thống BMS (Intelligent Battery)',
+                shortName: 'Pin Thông minh LiPo',
+                function: 'Cung cấp nguồn điện dòng xả cao (15.2V - 17.6V) cho 4 động cơ và toàn bộ hệ thống điện tử. Tích hợp bo mạch Quản lý Pin Thông minh (BMS) theo dõi điện áp từng cell, nhiệt độ, và truyền thông số dung lượng còn lại về Flight Controller qua giao tiếp I2C/SMBus.',
+                specs: [
+                    { label: 'Cấu trúc hóa học', value: 'Lithium-Polymer điện áp cao (LiHV 4S - 15.2V)' },
+                    { label: 'Dung lượng định danh', value: '3.850 mAh – 5.000 mAh (59Wh – 77Wh)' },
+                    { label: 'Trọng lượng riêng', value: 'Chiếm ~ 38% tổng trọng lượng cất cánh của Drone' },
+                    { label: 'Mạch ổn áp PMU/BEC', value: 'Hạ áp cấp nguồn 12V / 5V / 3.3V cho FC & RF' }
+                ],
+                vulnerabilities: [
+                    'Khi bị kẹt trong vùng chế áp GPS phải bay chống gió liên tục, dòng xả tăng vọt làm pin sụt áp nhanh, kích hoạt cưỡng bức hạ cánh tại chỗ (Critical Low Voltage Landing).',
+                    'Là nguồn phát nhiệt hồng ngoại lớn trên lưng máy bay khi hoạt động ở công suất cao.'
+                ],
+                cameraPos: { x: -3.2, y: 2.4, z: -2.8 },
+                lookAt: { x: 0, y: 0.2, z: -0.5 },
+                hotspot: { x: 0, y: 0.30, z: -0.55 }
+            }
+        };
+
+        const QUIZ_QUESTIONS = [
+            {
+                targetId: 'gnss',
+                question: 'Bộ phận nào thu tín hiệu vệ tinh (GPS/GLONASS/BeiDou) giúp Drone giữ vị trí trên cao và là mục tiêu của thiết bị chế áp/giả mạo băng tần L1/L2?'
+            },
+            {
+                targetId: 'rf_transceiver',
+                question: 'Hãy nhấp vào vị trí đặt Anten thu phát vô tuyến OcuSync (2.4GHz / 5.8GHz) dùng để nhận lệnh điều khiển và truyền video trực tiếp về mặt đất?'
+            },
+            {
+                targetId: 'vision_sensors',
+                question: 'Khi bay trong nhà hoặc bị mất tín hiệu vệ tinh GPS ở độ cao thấp (<30m), cụm cảm biến nào dưới bụng giúp Drone khóa vị trí không bị trôi?'
+            },
+            {
+                targetId: 'propulsion',
+                question: 'Bộ phận nào tạo ra lực nâng khí động học đồng thời phát ra đặc trưng âm thanh (Acoustic) và hiệu ứng Micro-Doppler trên radar?'
+            },
+            {
+                targetId: 'fc_imu',
+                question: 'Hãy chọn "Bộ não" bên trong thân máy bay chứa cảm biến quán tính IMU, Khí áp kế và mạch điều tốc ESC (tự động chuyển sang RTH hoặc ATTI khi bị chế áp)?'
+            },
+            {
+                targetId: 'gimbal',
+                question: 'Cụm cơ điện tử nào giúp chống rung 3 trục và mang theo cảm biến quang học CMOS / Hồng ngoại để trinh sát hình ảnh?'
+            },
+            {
+                targetId: 'battery',
+                question: 'Bộ phận nào cung cấp nguồn 15.2V DC dòng cao, chiếm gần 40% trọng lượng máy bay và tích hợp mạch quản lý năng lượng BMS?'
+            },
+            {
+                targetId: 'airframe',
+                question: 'Hãy chọn phần khung vỏ và cánh tay gập làm bằng vật liệu composite nhẹ có tiết diện phản xạ radar (RCS) cực nhỏ?'
+            }
+        ];
+
+        /***********************************************************************
+         * 2. THREE.JS SCENE, CAMERA & PROCEDURAL 3D DRONE + EW VISUALS
+         ***********************************************************************/
+        let scene, camera, renderer, controls;
+        let droneRoot;
+        const selectableMeshes = [];
+        const partGroups = {};
+        const hotspotElements = {};
+        const propellerBlades = [];
+        const thrustCones = [];
+        const rfWaveRings = [];
+        const gnssWaveRings = [];
+
+        // 3D Electronic Warfare Visual Groups
+        let ewVisualGroup, rfJammerBeamGroup, gnssJammerBeamGroup, spoofConeGroup, rthPathGroup, windParticlesGroup;
+
+        // Application State
+        let activeComponentId = 'overview';
+        let explodeFactor = 0;
+        let targetExplodeFactor = 0;
+        let isXrayMode = false;
+        let isSimActive = true;
+        let showHotspots = true;
+        let isolatedPartId = null;
+        let rpmMultiplier = 1.0;
+
+        // Electronic Warfare Simulation State
+        let ewScenario = 'NORMAL'; // 'NORMAL' | 'RF_JAM' | 'FULL_JAM' | 'GNSS_SPOOF'
+        let spoofSubmode = 'NFZ_LAND'; // 'NFZ_LAND' | 'HIJACK'
+        let ewElapsed = 0;
+
+        // Camera Tween State
+        let camTweenActive = false;
+        const camTargetPos = new THREE.Vector3(4.8, 3.4, 5.2);
+        const camTargetLook = new THREE.Vector3(0, 0.2, 0);
+
+        // Quiz State
+        let quizActive = false;
+        let quizIndex = 0;
+        let quizScore = 0;
+
+        function initThreeScene() {
+            const container = document.getElementById('canvas-container');
+            const w = window.innerWidth || 1280;
+            const h = window.innerHeight || 720;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x060a12);
+            scene.fog = new THREE.FogExp2(0x060a12, 0.038);
+
+            camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+            camera.position.set(4.8, 3.4, 5.2);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(w, h);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            if (typeof THREE.OrbitControls !== 'undefined') {
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true;
+                controls.dampingFactor = 0.06;
+                controls.maxDistance = 18;
+                controls.minDistance = 1.4;
+                controls.target.set(0, 0.2, 0);
+                controls.addEventListener('start', () => {
+                    camTweenActive = false;
+                });
+            }
+
+            setupLightingAndEnvironment();
+            buildProceduralDJIDrone();
+            buildEW3DVisuals();
+            createHotspotDOM();
+            setupRaycasting();
+        }
+
+        function setupLightingAndEnvironment() {
+            const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.85);
+            scene.add(ambientLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+            keyLight.position.set(6, 10, 7);
+            keyLight.castShadow = true;
+            scene.add(keyLight);
+
+            const rimLightCyan = new THREE.DirectionalLight(0x06b6d4, 0.9);
+            rimLightCyan.position.set(-7, 4, -6);
+            scene.add(rimLightCyan);
+
+            const bottomFill = new THREE.DirectionalLight(0x10b981, 0.45);
+            bottomFill.position.set(0, -6, 2);
+            scene.add(bottomFill);
+
+            // Tactical Grid Floor
+            const gridHelper = new THREE.GridHelper(28, 56, 0x06b6d4, 0x1e293b);
+            gridHelper.position.y = -1.35;
+            gridHelper.material.opacity = 0.35;
+            gridHelper.material.transparent = true;
+            scene.add(gridHelper);
+
+            // Radar Range Rings on Floor
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, side: THREE.DoubleSide, transparent: true, opacity: 0.18 });
+            [1.8, 3.6, 5.4].forEach(radius => {
+                const ringGeo = new THREE.RingGeometry(radius, radius + 0.025, 64);
+                const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+                ringMesh.rotation.x = -Math.PI / 2;
+                ringMesh.position.y = -1.34;
+                scene.add(ringMesh);
+            });
+        }
+
+        function registerPartGroup(id, group, explodeVector) {
+            group.userData.componentId = id;
+            group.userData.basePosition = group.position.clone();
+            group.userData.explodeVector = explodeVector.clone();
+            partGroups[id] = group;
+            droneRoot.add(group);
+        }
+
+        function finalizeSelectableMeshes() {
+            selectableMeshes.length = 0;
+            Object.keys(partGroups).forEach(id => {
+                const group = partGroups[id];
+                group.traverse(child => {
+                    if (child.isMesh && !child.userData.ignoreRaycast) {
+                        child.userData.componentId = id;
+                        child.material = child.material.clone();
+                        child.userData.baseEmissive = child.material.emissive ? child.material.emissive.clone() : new THREE.Color(0x000000);
+                        child.userData.baseOpacity = child.material.opacity !== undefined ? child.material.opacity : 1.0;
+                        child.userData.baseTransparent = child.material.transparent || false;
+                        selectableMeshes.push(child);
+                    }
+                });
+            });
+        }
+
+        function buildProceduralDJIDrone() {
+            droneRoot = new THREE.Group();
+            scene.add(droneRoot);
+
+            const djiGrayMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.38, metalness: 0.25 });
+            const djiDarkCarbonMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.35 });
+            const blackMatteMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.2 });
+            const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.25, metalness: 0.85 });
+            const silverMetalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.2, metalness: 0.9 });
+            const pcbGreenMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.35, metalness: 0.4 });
+            const pcbGoldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.9 });
+            const lensGlassMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.05, metalness: 0.95, emissive: 0x0369a1, emissiveIntensity: 0.25 });
+            const irLensMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.1, metalness: 0.8, emissive: 0x9a3412, emissiveIntensity: 0.3 });
+
+            // 1. AIRFRAME & FOLDABLE ARMS
+            const airframeGroup = new THREE.Group();
+            const topShellGeo = new THREE.BoxGeometry(1.15, 0.24, 2.35);
+            const topShell = new THREE.Mesh(topShellGeo, djiGrayMat);
+            topShell.position.set(0, 0.26, 0.05);
+            topShell.scale.set(1, 0.85, 1);
+            topShell.userData.isOuterShell = true;
+            airframeGroup.add(topShell);
+
+            const noseGeo = new THREE.CylinderGeometry(0.32, 0.56, 0.55, 6);
+            const noseMesh = new THREE.Mesh(noseGeo, djiGrayMat);
+            noseMesh.rotation.x = Math.PI / 2;
+            noseMesh.rotation.y = Math.PI / 6;
+            noseMesh.scale.set(1, 1, 0.45);
+            noseMesh.position.set(0, 0.15, 1.32);
+            noseMesh.userData.isOuterShell = true;
+            airframeGroup.add(noseMesh);
+
+            [-0.58, 0.58].forEach(xSide => {
+                const cheekGeo = new THREE.BoxGeometry(0.12, 0.26, 1.85);
+                const cheek = new THREE.Mesh(cheekGeo, djiGrayMat);
+                cheek.position.set(xSide, 0.08, 0.05);
+                cheek.userData.isOuterShell = true;
+                airframeGroup.add(cheek);
+
+                const ventGeo = new THREE.BoxGeometry(0.14, 0.08, 0.7);
+                const vent = new THREE.Mesh(ventGeo, blackMatteMat);
+                vent.position.set(xSide, 0.14, 0.35);
+                airframeGroup.add(vent);
+            });
+
+            const armConfigs = [
+                { x: 1, z: 1, startZ: 0.75, endX: 1.55, endZ: 1.45, yOff: 0.12, isFront: true },
+                { x: -1, z: 1, startZ: 0.75, endX: -1.55, endZ: 1.45, yOff: 0.12, isFront: true },
+                { x: 1, z: -1, startZ: -0.75, endX: 1.55, endZ: -1.45, yOff: -0.02, isFront: false },
+                { x: -1, z: -1, startZ: -0.75, endX: -1.55, endZ: -1.45, yOff: -0.02, isFront: false }
+            ];
+
+            armConfigs.forEach(cfg => {
+                const startVec = new THREE.Vector3(cfg.x * 0.5, cfg.yOff, cfg.startZ);
+                const endVec = new THREE.Vector3(cfg.endX, cfg.yOff + 0.08, cfg.endZ);
+                const armVec = new THREE.Vector3().subVectors(endVec, startVec);
+
+                const hingeGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.18, 16);
+                const hinge = new THREE.Mesh(hingeGeo, blackMatteMat);
+                hinge.position.copy(startVec);
+                airframeGroup.add(hinge);
+
+                const armGeo = new THREE.BoxGeometry(0.13, 0.11, armVec.length());
+                const armMesh = new THREE.Mesh(armGeo, djiDarkCarbonMat);
+                armMesh.position.copy(startVec).add(endVec).multiplyScalar(0.5);
+                armMesh.lookAt(endVec);
+                airframeGroup.add(armMesh);
+            });
+
+            registerPartGroup('airframe', airframeGroup, new THREE.Vector3(0, 0.55, 0));
+
+            // 2. PROPULSION: 4 BLDC MOTORS & PROPELLERS
+            const propulsionGroup = new THREE.Group();
+            armConfigs.forEach((cfg, idx) => {
+                const motorGroup = new THREE.Group();
+                motorGroup.position.set(cfg.endX, cfg.yOff + 0.14, cfg.endZ);
+
+                const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.12, 24), blackMatteMat);
+                motorGroup.add(baseMesh);
+
+                const coilMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.11, 20), copperMat);
+                coilMesh.position.y = 0.08;
+                motorGroup.add(coilMesh);
+
+                const bellMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.10, 24), djiDarkCarbonMat);
+                bellMesh.position.y = 0.13;
+                motorGroup.add(bellMesh);
+
+                const ringMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.168, 0.02, 24), silverMetalMat);
+                ringMesh.position.y = 0.15;
+                motorGroup.add(ringMesh);
+
+                const propSpinner = new THREE.Group();
+                propSpinner.position.y = 0.21;
+                propSpinner.userData.spinDir = (idx === 0 || idx === 3) ? 1 : -1;
+
+                const hubMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.06, 16), silverMetalMat);
+                propSpinner.add(hubMesh);
+
+                [-1, 1].forEach(side => {
+                    const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.012, 0.11), blackMatteMat);
+                    bladeMesh.position.set(side * 0.36, 0.01, 0);
+                    bladeMesh.rotation.x = side * 0.16 * propSpinner.userData.spinDir;
+                    propSpinner.add(bladeMesh);
+
+                    const tipMat = new THREE.MeshStandardMaterial({ color: cfg.isFront ? 0xf97316 : 0x38bdf8, roughness: 0.3 });
+                    const tipMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.014, 0.112), tipMat);
+                    tipMesh.position.set(side * 0.70, 0.01, 0);
+                    tipMesh.rotation.x = bladeMesh.rotation.x;
+                    propSpinner.add(tipMesh);
+                });
+
+                const discMat = new THREE.MeshBasicMaterial({
+                    color: cfg.isFront ? 0x06b6d4 : 0x10b981,
+                    transparent: true,
+                    opacity: 0.14,
+                    side: THREE.DoubleSide
+                });
+                const discMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.005, 32), discMat);
+                discMesh.position.y = 0.015;
+                discMesh.userData.ignoreRaycast = true;
+                propSpinner.add(discMesh);
+
+                const coneMat = new THREE.MeshBasicMaterial({
+                    color: 0x06b6d4,
+                    transparent: true,
+                    opacity: 0.16,
+                    wireframe: true,
+                    side: THREE.DoubleSide
+                });
+                const thrustCone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 20, 1, true), coneMat);
+                thrustCone.position.y = -0.55;
+                thrustCone.userData.ignoreRaycast = true;
+                motorGroup.add(thrustCone);
+                thrustCones.push(thrustCone);
+
+                propellerBlades.push(propSpinner);
+                motorGroup.add(propSpinner);
+                propulsionGroup.add(motorGroup);
+            });
+
+            registerPartGroup('propulsion', propulsionGroup, new THREE.Vector3(0, 0.95, 0));
+
+            // 3. 3-AXIS GIMBAL & DUAL EO/IR CAMERA
+            const gimbalGroup = new THREE.Group();
+            const mountMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.45), blackMatteMat);
+            mountMesh.position.set(0, 0.04, 1.15);
+            gimbalGroup.add(mountMesh);
+
+            const yawArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.08), djiDarkCarbonMat);
+            yawArm.position.set(0.24, -0.08, 1.22);
+            gimbalGroup.add(yawArm);
+
+            const rollRing = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 20), silverMetalMat);
+            rollRing.rotation.x = Math.PI / 2;
+            rollRing.position.set(0, -0.16, 1.12);
+            gimbalGroup.add(rollRing);
+
+            const camHousing = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, 0.36), blackMatteMat);
+            camHousing.position.set(0, -0.16, 1.34);
+            gimbalGroup.add(camHousing);
+
+            const mainLensRim = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 24), silverMetalMat);
+            mainLensRim.rotation.x = Math.PI / 2;
+            mainLensRim.position.set(-0.06, -0.20, 1.52);
+            gimbalGroup.add(mainLensRim);
+
+            const mainGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.065, 24), lensGlassMat);
+            mainGlass.rotation.x = Math.PI / 2;
+            mainGlass.position.set(-0.06, -0.20, 1.525);
+            gimbalGroup.add(mainGlass);
+
+            const irRim = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.06, 20), silverMetalMat);
+            irRim.rotation.x = Math.PI / 2;
+            irRim.position.set(0.09, -0.09, 1.52);
+            gimbalGroup.add(irRim);
+
+            const irGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.065, 20), irLensMat);
+            irGlass.rotation.x = Math.PI / 2;
+            irGlass.position.set(0.09, -0.09, 1.525);
+            gimbalGroup.add(irGlass);
+
+            registerPartGroup('gimbal', gimbalGroup, new THREE.Vector3(0, -0.25, 1.15));
+
+            // 4. FLIGHT CONTROLLER, IMU, BARO & ESC
+            const fcGroup = new THREE.Group();
+            const pcbMesh = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.04, 1.55), pcbGreenMat);
+            pcbMesh.position.set(0, 0.02, 0.08);
+            fcGroup.add(pcbMesh);
+
+            const cpuMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.32), silverMetalMat);
+            cpuMesh.position.set(0, 0.06, 0.35);
+            fcGroup.add(cpuMesh);
+
+            const imuMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.24), pcbGoldMat);
+            imuMesh.position.set(0, 0.07, -0.05);
+            fcGroup.add(imuMesh);
+
+            const baroMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.16), silverMetalMat);
+            baroMesh.position.set(0.26, 0.06, 0.05);
+            fcGroup.add(baroMesh);
+
+            [
+                { x: 0.32, z: 0.62 }, { x: -0.32, z: 0.62 },
+                { x: 0.32, z: -0.45 }, { x: -0.32, z: -0.45 }
+            ].forEach(pos => {
+                const mosfet = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.22), blackMatteMat);
+                mosfet.position.set(pos.x, 0.05, pos.z);
+                fcGroup.add(mosfet);
+
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 12), copperMat);
+                cap.position.set(pos.x * 0.75, 0.08, pos.z);
+                fcGroup.add(cap);
+            });
+
+            registerPartGroup('fc_imu', fcGroup, new THREE.Vector3(-1.1, 0.15, 0));
+
+            // 5. GNSS SATELLITE MODULE
+            const gnssGroup = new THREE.Group();
+            const shieldMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.02, 0.56), copperMat);
+            shieldMesh.position.set(0, 0.19, 0.12);
+            gnssGroup.add(shieldMesh);
+
+            const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.2, metalness: 0.1 });
+            const patchMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.42), ceramicMat);
+            patchMesh.position.set(0, 0.23, 0.12);
+            gnssGroup.add(patchMesh);
+
+            const pinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.07, 16), silverMetalMat);
+            pinMesh.position.set(0, 0.24, 0.12);
+            gnssGroup.add(pinMesh);
+
+            for (let i = 0; i < 3; i++) {
+                const waveGeo = new THREE.RingGeometry(0.25 + i * 0.22, 0.28 + i * 0.22, 32);
+                const waveMat = new THREE.MeshBasicMaterial({
+                    color: 0x10b981,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.45 - i * 0.12
+                });
+                const waveRing = new THREE.Mesh(waveGeo, waveMat);
+                waveRing.rotation.x = -Math.PI / 2;
+                waveRing.position.set(0, 0.65 + i * 0.25, 0.12);
+                waveRing.userData.ignoreRaycast = true;
+                gnssWaveRings.push(waveRing);
+                gnssGroup.add(waveRing);
+            }
+
+            registerPartGroup('gnss', gnssGroup, new THREE.Vector3(0, 1.25, 0.15));
+
+            // 6. RF TRANSCEIVER (OCUSYNC ANTENNAS IN FRONT LEGS)
+            const rfGroup = new THREE.Group();
+            const sdrBox = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.34), silverMetalMat);
+            sdrBox.position.set(0, -0.04, 0.68);
+            rfGroup.add(sdrBox);
+
+            [-1, 1].forEach(side => {
+                const legX = side * 1.52;
+                const legZ = 1.42;
+
+                const strutMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.12), djiDarkCarbonMat);
+                strutMesh.position.set(legX, -0.08, legZ);
+                rfGroup.add(strutMesh);
+
+                const antStrip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.34, 0.04), pcbGoldMat);
+                antStrip.position.set(legX, -0.08, legZ);
+                rfGroup.add(antStrip);
+
+                const coaxStart = new THREE.Vector3(side * 0.22, -0.04, 0.68);
+                const coaxEnd = new THREE.Vector3(legX, 0.12, legZ);
+                const coaxVec = new THREE.Vector3().subVectors(coaxEnd, coaxStart);
+                const coaxMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, coaxVec.length(), 8), copperMat);
+                coaxMesh.position.copy(coaxStart).add(coaxEnd).multiplyScalar(0.5);
+                coaxMesh.lookAt(coaxEnd);
+                coaxMesh.rotateX(Math.PI / 2);
+                rfGroup.add(coaxMesh);
+
+                const rfRingMat = new THREE.MeshBasicMaterial({
+                    color: 0x06b6d4,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.55
+                });
+                const rfRing = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.22, 28), rfRingMat);
+                rfRing.position.set(legX, -0.25, legZ);
+                rfRing.rotation.x = Math.PI / 2;
+                rfRing.userData.ignoreRaycast = true;
+                rfWaveRings.push(rfRing);
+                rfGroup.add(rfRing);
+            });
+
+            registerPartGroup('rf_transceiver', rfGroup, new THREE.Vector3(1.1, -0.35, 0.65));
+
+            // 7. VISION & OPTICAL FLOW SENSORS
+            const visionGroup = new THREE.Group();
+            const bellyPlate = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.08, 1.65), silverMetalMat);
+            bellyPlate.position.set(0, -0.16, 0.05);
+            visionGroup.add(bellyPlate);
+
+            [-0.18, 0.0, 0.18].forEach((zOff, i) => {
+                const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 20), blackMatteMat);
+                bezel.position.set(0, -0.21, zOff);
+                visionGroup.add(bezel);
+
+                const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.045, 20), i === 1 ? irLensMat : lensGlassMat);
+                glass.position.set(0, -0.212, zOff);
+                visionGroup.add(glass);
+            });
+
+            [-0.32, 0.32].forEach(xSide => {
+                const fwdCamGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.08, 16);
+                const fwdCam = new THREE.Mesh(fwdCamGeo, lensGlassMat);
+                fwdCam.rotation.x = Math.PI / 2;
+                fwdCam.position.set(xSide, 0.18, 1.24);
+                visionGroup.add(fwdCam);
+
+                const rearCam = new THREE.Mesh(fwdCamGeo, lensGlassMat);
+                rearCam.rotation.x = Math.PI / 2;
+                rearCam.position.set(xSide, 0.14, -1.12);
+                visionGroup.add(rearCam);
+            });
+
+            const vpsCone = new THREE.Mesh(
+                new THREE.ConeGeometry(0.65, 1.1, 4, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0.22 })
+            );
+            vpsCone.position.set(0, -0.78, 0);
+            vpsCone.rotation.y = Math.PI / 4;
+            vpsCone.userData.ignoreRaycast = true;
+            thrustCones.push(vpsCone);
+            visionGroup.add(vpsCone);
+
+            registerPartGroup('vision_sensors', visionGroup, new THREE.Vector3(0, -0.95, 0));
+
+            // 8. INTELLIGENT FLIGHT BATTERY
+            const batteryGroup = new THREE.Group();
+            const batBody = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.36, 1.12), djiDarkCarbonMat);
+            batBody.position.set(0, 0.14, -0.58);
+            batteryGroup.add(batBody);
+
+            const cellMesh = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.28, 0.92), copperMat);
+            cellMesh.position.set(0, 0.14, -0.54);
+            batteryGroup.add(cellMesh);
+
+            const ringBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 20), silverMetalMat);
+            ringBtn.rotation.x = Math.PI / 2;
+            ringBtn.position.set(0, 0.14, -1.15);
+            batteryGroup.add(ringBtn);
+
+            const ledMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+            [-0.12, -0.04, 0.04, 0.12].forEach(xLed => {
+                const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.02), ledMat);
+                led.position.set(xLed, 0.26, -1.15);
+                batteryGroup.add(led);
+            });
+
+            registerPartGroup('battery', batteryGroup, new THREE.Vector3(0, 0.45, -1.25));
+
+            finalizeSelectableMeshes();
+        }
+
+        /***********************************************************************
+         * 3. 3D ELECTRONIC WARFARE (JAMMING / SPOOFING / RTH) VISUAL BUILDER
+         ***********************************************************************/
+        function buildEW3DVisuals() {
+            ewVisualGroup = new THREE.Group();
+            scene.add(ewVisualGroup);
+
+            // A. RF Jamming Beam (Red Directive Cone from ground right-front targeting OcuSync legs)
+            rfJammerBeamGroup = new THREE.Group();
+            const rfBeamGeo = new THREE.ConeGeometry(1.1, 4.2, 24, 1, true);
+            const rfBeamMat = new THREE.MeshBasicMaterial({
+                color: 0xf43f5e,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.38
+            });
+            const rfBeamMesh = new THREE.Mesh(rfBeamGeo, rfBeamMat);
+            rfBeamMesh.position.set(2.2, -0.6, 2.2);
+            rfBeamMesh.lookAt(0, 0.1, 1.2);
+            rfBeamMesh.rotateX(Math.PI / 2);
+            rfJammerBeamGroup.add(rfBeamMesh);
+            rfJammerBeamGroup.visible = false;
+            ewVisualGroup.add(rfJammerBeamGroup);
+
+            // B. GNSS Jamming Beam (Red/Orange Cone targeting top GNSS patch)
+            gnssJammerBeamGroup = new THREE.Group();
+            const gnssBeamGeo = new THREE.ConeGeometry(1.3, 4.5, 24, 1, true);
+            const gnssBeamMat = new THREE.MeshBasicMaterial({
+                color: 0xf97316,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.35
+            });
+            const gnssBeamMesh = new THREE.Mesh(gnssBeamGeo, gnssBeamMat);
+            gnssBeamMesh.position.set(-2.4, -0.5, -1.8);
+            gnssBeamMesh.lookAt(0, 0.3, 0);
+            gnssBeamMesh.rotateX(Math.PI / 2);
+            gnssJammerBeamGroup.add(gnssBeamMesh);
+            gnssJammerBeamGroup.visible = false;
+            ewVisualGroup.add(gnssJammerBeamGroup);
+
+            // C. GNSS Spoofing Overhead Dome & False Satellite Cone (Purple)
+            spoofConeGroup = new THREE.Group();
+            const spoofGeo = new THREE.ConeGeometry(1.4, 3.2, 24, 1, true);
+            const spoofMat = new THREE.MeshBasicMaterial({
+                color: 0xa855f7,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.4
+            });
+            const spoofMesh = new THREE.Mesh(spoofGeo, spoofMat);
+            spoofMesh.position.set(0, 1.9, 0.1);
+            spoofConeGroup.add(spoofMesh);
+            spoofConeGroup.visible = false;
+            ewVisualGroup.add(spoofConeGroup);
+
+            // D. Return-To-Home (RTH) Landing Pad "H" & Trajectory Guide on Floor
+            rthPathGroup = new THREE.Group();
+            const padRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.65, 0.75, 32),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+            );
+            padRing.rotation.x = -Math.PI / 2;
+            padRing.position.set(-2.6, -1.32, -2.2);
+            rthPathGroup.add(padRing);
+
+            // Trajectory Curve from Drone (0,0,0) to Home Pad (-2.6, -1.3, -2.2)
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0, 1.1, 0),
+                new THREE.Vector3(-2.6, 1.1, -2.2),
+                new THREE.Vector3(-2.6, -0.9, -2.2)
+            ]);
+            const points = curve.getPoints(40);
+            const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+            const lineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24 });
+            const rthLine = new THREE.Line(lineGeo, lineMat);
+            rthPathGroup.add(rthLine);
+            rthPathGroup.visible = false;
+            ewVisualGroup.add(rthPathGroup);
+
+            // E. Wind Drift Streamlines (Visible during ATTI Mode Full Jamming)
+            windParticlesGroup = new THREE.Group();
+            const windMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
+            for (let i = 0; i < 14; i++) {
+                const y = -0.8 + (i % 5) * 0.45;
+                const z = -2.0 + (i % 7) * 0.65;
+                const pts = [new THREE.Vector3(-3.5, y, z), new THREE.Vector3(-1.8, y, z)];
+                const lGeo = new THREE.BufferGeometry().setFromPoints(pts);
+                const windLine = new THREE.Line(lGeo, windMat);
+                windLine.userData.baseX = (i * 0.4) % 3;
+                windParticlesGroup.add(windLine);
+            }
+            windParticlesGroup.visible = false;
+            ewVisualGroup.add(windParticlesGroup);
+        }
+
+        /***********************************************************************
+         * 4. ELECTRONIC WARFARE SCENARIO ENGINE & BLOCK DIAGRAM SYNC
+         ***********************************************************************/
+        function appendFCLog(msg, tone = 'info') {
+            const logBox = document.getElementById('fc-decision-log');
+            if (!logBox) return;
+            const colorMap = {
+                info: 'text-cyan-300',
+                ok: 'text-emerald-400',
+                warn: 'text-amber-300',
+                danger: 'text-rose-400',
+                spoof: 'text-purple-300'
+            };
+            const timeStr = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+            const row = document.createElement('div');
+            row.className = `${colorMap[tone] || 'text-slate-300'}`;
+            row.textContent = `[${timeStr}] ${msg}`;
+            logBox.prepend(row);
+        }
+
+        function setEWScenario(scenario) {
+            ewScenario = scenario;
+            ewElapsed = 0;
+
+            // Update Left Sidebar Scenario Buttons
+            document.querySelectorAll('.ew-scenario-btn').forEach(btn => {
+                const isMatch = btn.dataset.ew === scenario;
+                btn.classList.toggle('ring-2', isMatch);
+                btn.classList.toggle('ring-cyan-400', isMatch);
+                btn.classList.toggle('bg-slate-800/90', isMatch);
+            });
+
+            // Toggle Spoofing Sub-options
+            const spoofBox = document.getElementById('spoof-suboptions');
+            spoofBox.classList.toggle('hidden', scenario !== 'GNSS_SPOOF');
+
+            // Reset Drone Transform
+            droneRoot.position.set(0, 0, 0);
+            droneRoot.rotation.set(0, 0, 0);
+
+            // Toggle 3D EW Visuals
+            rfJammerBeamGroup.visible = (scenario === 'RF_JAM' || scenario === 'FULL_JAM');
+            gnssJammerBeamGroup.visible = (scenario === 'FULL_JAM');
+            spoofConeGroup.visible = (scenario === 'GNSS_SPOOF');
+            rthPathGroup.visible = (scenario === 'RF_JAM');
+            windParticlesGroup.visible = (scenario === 'FULL_JAM');
+
+            // Update Top HUD & SVG Block Diagram的状态
+            const modeDot = document.getElementById('fc-mode-dot');
+            const modeBadge = document.getElementById('fc-mode-badge');
+            const rfStatus = document.getElementById('hud-rf-status');
+            const gnssStatus = document.getElementById('hud-gnss-status');
+            const altVel = document.getElementById('hud-alt-vel');
+
+            // Block Diagram SVG Elements
+            const svgLinkGnss = document.getElementById('svg-link-gnss');
+            const svgTextGnss = document.getElementById('svg-text-gnss');
+            const svgBoxGnss = document.getElementById('svg-box-gnss');
+            const svgGnssSub = document.getElementById('svg-gnss-subtext');
+
+            const svgLinkRf = document.getElementById('svg-link-rf');
+            const svgTextRf = document.getElementById('svg-text-rf');
+            const svgBoxRf = document.getElementById('svg-box-rf');
+            const svgRfSub = document.getElementById('svg-rf-subtext');
+            const svgFcState = document.getElementById('svg-fc-state-text');
+
+            if (scenario === 'NORMAL') {
+                modeDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+                modeBadge.textContent = 'P-GPS (GIỮ VỊ TRÍ 3D)';
+                modeBadge.className = 'text-xs font-mono font-bold text-emerald-400';
+                rfStatus.textContent = 'OcuSync: 100%';
+                rfStatus.className = 'text-cyan-300 font-semibold';
+                gnssStatus.textContent = '18 Sats (L1/L2)';
+                gnssStatus.className = 'text-emerald-400 font-semibold';
+                altVel.textContent = 'ALT: 45.0m | 0.0m/s';
+
+                // Restore SVG Diagram
+                svgLinkGnss.setAttribute('stroke', '#10b981');
+                svgLinkGnss.setAttribute('marker-end', 'url(#arrow-rf)');
+                svgTextGnss.textContent = 'UART (NMEA/UBX 10Hz)';
+                svgTextGnss.setAttribute('fill', '#34d399');
+                svgBoxGnss.setAttribute('stroke', '#10b981');
+                svgGnssSub.textContent = 'Thu sóng L1/L2: 18 Vệ tinh';
+
+                svgLinkRf.setAttribute('stroke', '#10b981');
+                svgLinkRf.setAttribute('marker-end', 'url(#arrow-rf)');
+                svgTextRf.textContent = 'C2 S-Bus / Telemetry';
+                svgTextRf.setAttribute('fill', '#34d399');
+                svgBoxRf.setAttribute('stroke', '#10b981');
+                svgRfSub.textContent = 'C2 Link + Video + RemoteID';
+                svgFcState.textContent = 'STATE: P-GPS HOLD';
+                svgFcState.setAttribute('fill', '#34d399');
+
+                appendFCLog('Hệ thống ổn định ở chế độ P-GPS. Khóa 18 vệ tinh GNSS, liên kết OcuSync bình thường.', 'ok');
+            }
+            else if (scenario === 'RF_JAM') {
+                modeDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+                modeBadge.textContent = 'FAILSAFE RTH (TỰ QUAY VỀ)';
+                modeBadge.className = 'text-xs font-mono font-bold text-amber-400';
+                rfStatus.textContent = 'MẤT SÓNG C2 (JAMMED)';
+                rfStatus.className = 'text-rose-400 font-bold';
+                gnssStatus.textContent = '17 Sats (Khóa tốt)';
+                gnssStatus.className = 'text-emerald-400 font-semibold';
+
+                // Update SVG Diagram for RF Jamming
+                svgLinkRf.setAttribute('stroke', '#f43f5e');
+                svgLinkRf.setAttribute('marker-end', 'url(#arrow-jam)');
+                svgTextRf.textContent = '⚡ MẤT SÓNG C2 (RF JAMMED)';
+                svgTextRf.setAttribute('fill', '#f43f5e');
+                svgBoxRf.setAttribute('stroke', '#f43f5e');
+                svgRfSub.textContent = 'SNR < -15dB • Đứt C2 & Video';
+
+                svgLinkGnss.setAttribute('stroke', '#10b981');
+                svgTextGnss.textContent = 'UART (GPS Còn Hoạt Động)';
+                svgTextGnss.setAttribute('fill', '#34d399');
+                svgBoxGnss.setAttribute('stroke', '#10b981');
+                svgFcState.textContent = 'STATE: FAILSAFE RTH';
+                svgFcState.setAttribute('fill', '#fbbf24');
+
+                appendFCLog('CẢNH BÁO: Nhiễu áp chế băng tần 2.4/5.8GHz! Đứt liên kết điều khiển RC.', 'warn');
+                appendFCLog('FC DECISION: Tín hiệu GNSS vẫn còn (17 Sats) -> Kích hoạt tự động Return-to-Home (RTH) về điểm H!', 'info');
+            }
+            else if (scenario === 'FULL_JAM') {
+                modeDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping';
+                modeBadge.textContent = 'ATTI MODE (TRÔI THEO GIÓ!)';
+                modeBadge.className = 'text-xs font-mono font-bold text-rose-400';
+                rfStatus.textContent = 'MẤT SÓNG C2 (0%)';
+                rfStatus.className = 'text-rose-400 font-bold';
+                gnssStatus.textContent = '0 Sats (L1/L2 JAMMED)';
+                gnssStatus.className = 'text-rose-400 font-bold';
+
+                // Update SVG Diagram for Full Jamming
+                svgLinkRf.setAttribute('stroke', '#f43f5e');
+                svgLinkRf.setAttribute('marker-end', 'url(#arrow-jam)');
+                svgTextRf.textContent = '⚡ ĐỨT LIÊN KẾT C2';
+                svgTextRf.setAttribute('fill', '#f43f5e');
+                svgBoxRf.setAttribute('stroke', '#f43f5e');
+
+                svgLinkGnss.setAttribute('stroke', '#f43f5e');
+                svgLinkGnss.setAttribute('marker-end', 'url(#arrow-jam)');
+                svgTextGnss.textContent = '⚡ MẤT VỆ TINH (0 SATS)';
+                svgTextGnss.setAttribute('fill', '#f43f5e');
+                svgBoxGnss.setAttribute('stroke', '#f43f5e');
+                svgGnssSub.textContent = 'Bị chế áp L1/L2 • Không có tọa độ';
+                svgFcState.textContent = 'STATE: ATTI (WIND DRIFT)';
+                svgFcState.setAttribute('fill', '#f43f5e');
+
+                appendFCLog('NGUY CẤP: Chế áp toàn dải! Mất cả sóng điều khiển OcuSync lẫn toàn bộ vệ tinh GNSS (0 Sats).', 'danger');
+                appendFCLog('FC DECISION: Không thể RTH vì mất tọa độ -> Chuyển sang ATTI Mode (chỉ cân bằng bằng IMU), Drone bị gió thổi trôi dạt!', 'danger');
+            }
+            else if (scenario === 'GNSS_SPOOF') {
+                modeDot.className = 'w-2.5 h-2.5 rounded-full bg-purple-400 animate-ping';
+                modeBadge.textContent = spoofSubmode === 'NFZ_LAND'
+                    ? 'NFZ FORCE LAND (ÉP HẠ CÁNH)'
+                    : 'EKF HIJACK (LỆCH TỌA ĐỘ GIẢ)';
+                modeBadge.className = 'text-xs font-mono font-bold text-purple-300';
+                rfStatus.textContent = 'OcuSync: 95%';
+                rfStatus.className = 'text-cyan-300 font-semibold';
+                gnssStatus.textContent = '24 Sats (TỌA ĐỘ GIẢ!)';
+                gnssStatus.className = 'text-purple-400 font-bold';
+
+                svgLinkGnss.setAttribute('stroke', '#a855f7');
+                svgTextGnss.textContent = '⚠️ TỌA ĐỘ GIẢ MẠO (SPOOFED)';
+                svgTextGnss.setAttribute('fill', '#c084fc');
+                svgBoxGnss.setAttribute('stroke', '#a855f7');
+                svgGnssSub.textContent = 'Sóng giả mạo +15dB đè sóng thật';
+                svgFcState.textContent = spoofSubmode === 'NFZ_LAND' ? 'STATE: NFZ AUTO-LAND' : 'STATE: SPOOF DRIFT';
+                svgFcState.setAttribute('fill', '#c084fc');
+
+                if (spoofSubmode === 'NFZ_LAND') {
+                    appendFCLog('CẢNH BÁO SPOOFING: Phát hiện tín hiệu GNSS giả mạo tiêm tọa độ Vùng cấm bay Sân bay (No-Fly Zone)!', 'spoof');
+                    appendFCLog('FC DECISION: Cơ sở dữ liệu DJI FlySafe kích hoạt hạ cánh cưỡng bức (Forced Landing)!', 'spoof');
+                } else {
+                    appendFCLog('CẢNH BÁO SPOOFING: Tín hiệu GNSS giả mạo dịch chuyển dần tọa độ tham chiếu!', 'spoof');
+                    appendFCLog('FC DECISION: Bộ lọc EKF bị đánh lừa, tự động nghiêng máy bay bay lệch khỏi vị trí thực!', 'spoof');
+                }
+            }
+        }
+
+        /***********************************************************************
+         * 5. 3D HOTSPOT LABELS & RAYCASTING
+         ***********************************************************************/
+        function createHotspotDOM() {
+            const container = document.getElementById('labels-container');
+            container.innerHTML = '';
+
+            Object.values(DRONE_COMPONENTS).forEach((comp, idx) => {
+                if (!comp.hotspot) return;
+
+                const pin = document.createElement('div');
+                pin.className = 'hotspot-pin flex items-center gap-1.5';
+                pin.dataset.id = comp.id;
+
+                pin.innerHTML = `
+                    <div class="pin-dot relative w-3.5 h-3.5 rounded-full bg-cyan-400 border-2 border-slate-950 shadow-[0_0_10px_#06b6d4] ring-pulse"></div>
+                    <span class="pin-label px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-900/90 text-cyan-200 border border-cyan-500/40 shadow-md whitespace-nowrap">
+                        0${idx}. ${comp.shortName}
+                    </span>
+                `;
+
+                pin.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleComponentSelection(comp.id);
+                });
+
+                container.appendChild(pin);
+                hotspotElements[comp.id] = pin;
+            });
+        }
+
+        function updateHotspotPositions() {
+            const widthHalf = window.innerWidth / 2;
+            const heightHalf = window.innerHeight / 2;
+
+            Object.values(DRONE_COMPONENTS).forEach(comp => {
+                if (!comp.hotspot || !hotspotElements[comp.id]) return;
+                const pin = hotspotElements[comp.id];
+
+                if (!showHotspots || (isolatedPartId && isolatedPartId !== comp.id)) {
+                    pin.style.opacity = '0';
+                    pin.style.pointerEvents = 'none';
+                    return;
+                }
+
+                const group = partGroups[comp.id];
+                const worldPos = new THREE.Vector3(comp.hotspot.x, comp.hotspot.y, comp.hotspot.z);
+                if (group) {
+                    worldPos.add(group.position);
+                }
+                worldPos.add(droneRoot.position);
+                worldPos.project(camera);
+
+                if (worldPos.z > 1) {
+                    pin.style.opacity = '0';
+                    pin.style.pointerEvents = 'none';
+                } else {
+                    const x = (worldPos.x * widthHalf) + widthHalf;
+                    const y = -(worldPos.y * heightHalf) + heightHalf;
+                    pin.style.left = `${x}px`;
+                    pin.style.top = `${y}px`;
+                    pin.style.opacity = '1';
+                    pin.style.pointerEvents = 'auto';
+                }
+            });
+        }
+
+        function setupRaycasting() {
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+            let pointerDownPos = { x: 0, y: 0 };
+
+            const domElem = renderer.domElement;
+            domElem.addEventListener('pointerdown', (e) => {
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+            });
+
+            domElem.addEventListener('pointerup', (e) => {
+                const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                if (moveDist > 6) return;
+
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(selectableMeshes, false);
+
+                if (intersects.length > 0) {
+                    let chosenHit = intersects[0];
+                    if (isXrayMode && intersects.length > 1 && chosenHit.object.userData.componentId === 'airframe') {
+                        const innerHit = intersects.find(hit => hit.object.userData.componentId !== 'airframe');
+                        if (innerHit) chosenHit = innerHit;
+                    }
+                    const compId = chosenHit.object.userData.componentId;
+                    if (compId) {
+                        handleComponentSelection(compId);
+                    }
+                }
+            });
+        }
+
+        /***********************************************************************
+         * 6. UI CONTROLLERS & QUIZ SYSTEM
+         ***********************************************************************/
+        function buildLeftSidebarList(filterText = '') {
+            const listContainer = document.getElementById('component-list');
+            listContainer.innerHTML = '';
+
+            const normalizedFilter = filterText.trim().toLowerCase();
+
+            Object.values(DRONE_COMPONENTS).forEach((comp, idx) => {
+                if (comp.id === 'overview') return;
+
+                const matchText = `${comp.name} ${comp.code} ${comp.badge}`.toLowerCase();
+                if (normalizedFilter && !matchText.includes(normalizedFilter)) return;
+
+                const isSelected = activeComponentId === comp.id;
+                const item = document.createElement('button');
+                item.className = `w-full text-left p-2.5 rounded-lg border transition flex items-start gap-2.5 ${isSelected
+                        ? 'bg-cyan-500/20 border-cyan-400 text-white shadow-[inset_0_0_12px_rgba(6,182,212,0.2)]'
+                        : 'bg-slate-900/60 hover:bg-slate-800/80 border-slate-800 text-slate-300'
+                    }`;
+
+                item.innerHTML = `
+                    <span class="px-1.5 py-0.5 text-[10px] font-mono rounded ${isSelected ? 'bg-cyan-400 text-slate-950 font-bold' : 'bg-slate-800 text-cyan-400'
+                    }">0${idx}</span>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-xs font-semibold truncate">${comp.shortName}</div>
+                        <div class="text-[10px] font-mono text-slate-400 truncate">${comp.code} • ${comp.badge}</div>
+                    </div>
+                `;
+
+                item.addEventListener('click', () => {
+                    handleComponentSelection(comp.id);
+                    if (window.innerWidth < 1024) {
+                        document.getElementById('left-sidebar').classList.add('-translate-x-[115%]');
+                    }
+                });
+
+                listContainer.appendChild(item);
+            });
+        }
+
+        function handleComponentSelection(compId) {
+            if (quizActive && compId !== 'overview') {
+                evaluateQuizSelection(compId);
+            }
+
+            activeComponentId = compId;
+            const comp = DRONE_COMPONENTS[compId] || DRONE_COMPONENTS.overview;
+
+            document.getElementById('detail-badge').textContent = comp.badge;
+            document.getElementById('detail-code').textContent = comp.code;
+            document.getElementById('detail-title').textContent = comp.name;
+            document.getElementById('detail-function').textContent = comp.function;
+
+            document.getElementById('detail-specs').innerHTML = comp.specs.map(s => `
+                <div class="flex items-center justify-between p-2 rounded bg-slate-900/70 border border-slate-800/80">
+                    <span class="text-slate-400 text-[11px]">${s.label}</span>
+                    <span class="text-cyan-300 font-mono font-medium text-[11px] text-right ml-2">${s.value}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('detail-vulnerability').innerHTML = comp.vulnerabilities.map(v => `
+                <li class="leading-relaxed">${v}</li>
+            `).join('');
+
+            const btnIsolate = document.getElementById('btn-isolate-part');
+            if (compId === 'overview') {
+                isolatedPartId = null;
+                btnIsolate.classList.add('hidden');
+            } else {
+                btnIsolate.classList.remove('hidden');
+                if (isolatedPartId && isolatedPartId !== compId) {
+                    isolatedPartId = null;
+                }
+                btnIsolate.textContent = isolatedPartId ? 'Hiển thị lại toàn bộ Drone' : 'Tách riêng bộ phận này';
+            }
+
+            Object.keys(hotspotElements).forEach(id => {
+                hotspotElements[id].classList.toggle('active', id === compId);
+            });
+
+            if (compId === 'fc_imu' && !isXrayMode && targetExplodeFactor < 0.25) {
+                toggleXrayMode(true);
+            }
+
+            buildLeftSidebarList(document.getElementById('component-search').value);
+            update3DMaterialHighlights();
+
+            if (comp.cameraPos && comp.lookAt) {
+                const offsetVec = new THREE.Vector3();
+                if (partGroups[compId]) {
+                    offsetVec.copy(partGroups[compId].position);
+                }
+                offsetVec.add(droneRoot.position);
+                camTargetPos.set(comp.cameraPos.x, comp.cameraPos.y, comp.cameraPos.z).add(offsetVec);
+                camTargetLook.set(comp.lookAt.x, comp.lookAt.y, comp.lookAt.z).add(offsetVec);
+                camTweenActive = true;
+            }
+        }
+
+        function update3DMaterialHighlights() {
+            selectableMeshes.forEach(mesh => {
+                const meshCompId = mesh.userData.componentId;
+                const isSelected = (activeComponentId !== 'overview' && meshCompId === activeComponentId);
+
+                mesh.visible = isolatedPartId ? (meshCompId === isolatedPartId) : true;
+
+                if (mesh.material.emissive) {
+                    if (isSelected) {
+                        mesh.material.emissive.setHex(0x06b6d4);
+                        mesh.material.emissiveIntensity = 0.45;
+                    } else {
+                        mesh.material.emissive.copy(mesh.userData.baseEmissive);
+                        mesh.material.emissiveIntensity = 0.2;
+                    }
+                }
+
+                if (mesh.userData.isOuterShell) {
+                    mesh.material.transparent = isXrayMode;
+                    mesh.material.opacity = isXrayMode ? 0.22 : 1.0;
+                } else if (activeComponentId !== 'overview' && !isSelected && !isolatedPartId) {
+                    mesh.material.transparent = true;
+                    mesh.material.opacity = isXrayMode && meshCompId === 'airframe' ? 0.25 : 0.74;
+                } else {
+                    mesh.material.transparent = mesh.userData.baseTransparent;
+                    mesh.material.opacity = mesh.userData.baseOpacity;
+                }
+            });
+        }
+
+        function toggleXrayMode(forceState) {
+            isXrayMode = typeof forceState === 'boolean' ? forceState : !isXrayMode;
+            const btn = document.getElementById('btn-xray-toggle');
+            btn.className = isXrayMode
+                ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/25 text-cyan-300 border border-cyan-400 transition flex items-center gap-1.5'
+                : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5';
+            update3DMaterialHighlights();
+        }
+
+        function setExplodeFactor(val) {
+            targetExplodeFactor = Math.max(0, Math.min(1, val));
+            const pct = Math.round(targetExplodeFactor * 100);
+            document.getElementById('explode-slider').value = pct;
+            document.getElementById('explode-btn-text').textContent = `Phân rã: ${pct}%`;
+        }
+
+        function startQuizMode() {
+            quizActive = true;
+            quizIndex = 0;
+            quizScore = 0;
+            isolatedPartId = null;
+            update3DMaterialHighlights();
+            document.getElementById('quiz-banner').classList.remove('hidden');
+            renderCurrentQuizQuestion();
+        }
+
+        function renderCurrentQuizQuestion() {
+            const q = QUIZ_QUESTIONS[quizIndex];
+            document.getElementById('quiz-progress').textContent = `Câu ${quizIndex + 1}/${QUIZ_QUESTIONS.length}`;
+            document.getElementById('quiz-score').textContent = `Điểm: ${quizScore}/${QUIZ_QUESTIONS.length}`;
+            document.getElementById('quiz-question').textContent = q.question;
+            document.getElementById('quiz-feedback').innerHTML = `
+                <span class="text-slate-400">👉 Nhấp trực tiếp vào bộ phận tương ứng trên mô hình 3D hoặc nhãn 3D.</span>
+            `;
+        }
+
+        function evaluateQuizSelection(selectedId) {
+            const currentQ = QUIZ_QUESTIONS[quizIndex];
+            if (!currentQ) return;
+            const feedback = document.getElementById('quiz-feedback');
+            const selectedComp = DRONE_COMPONENTS[selectedId];
+
+            if (selectedId === currentQ.targetId) {
+                quizScore++;
+                document.getElementById('quiz-score').textContent = `Điểm: ${quizScore}/${QUIZ_QUESTIONS.length}`;
+                feedback.innerHTML = `
+                    <span class="text-emerald-400 font-semibold">✅ Chính xác! Đó là ${selectedComp.shortName}.</span>
+                    <button id="btn-next-question" class="px-3 py-1 rounded bg-emerald-400 text-slate-950 font-bold text-xs hover:bg-emerald-300">
+                        ${quizIndex < QUIZ_QUESTIONS.length - 1 ? 'Câu tiếp theo →' : 'Hoàn thành'}
+                    </button>
+                `;
+                document.getElementById('btn-next-question').addEventListener('click', () => {
+                    if (quizIndex < QUIZ_QUESTIONS.length - 1) {
+                        quizIndex++;
+                        renderCurrentQuizQuestion();
+                    } else {
+                        feedback.innerHTML = `<span class="text-cyan-300 font-bold">🎉 Hoàn thành bài kiểm tra với ${quizScore}/${QUIZ_QUESTIONS.length} điểm!</span>`;
+                    }
+                });
+            } else {
+                feedback.innerHTML = `
+                    <span class="text-rose-400">❌ Chưa đúng (Bạn vừa chọn: ${selectedComp.shortName}). Hãy thử chọn lại!</span>
+                `;
+            }
+        }
+
+        /***********************************************************************
+         * 7. ANIMATION LOOP (3D PHYSICS, EW FLIGHT BEHAVIORS & WAVES)
+         ***********************************************************************/
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+            const elapsed = clock.getElapsedTime();
+            ewElapsed += delta;
+
+            // 1. Interpolate Exploded View
+            explodeFactor += (targetExplodeFactor - explodeFactor) * 0.1;
+            Object.values(partGroups).forEach(group => {
+                const base = group.userData.basePosition;
+                const offset = group.userData.explodeVector;
+                group.position.set(
+                    base.x + offset.x * explodeFactor,
+                    base.y + offset.y * explodeFactor,
+                    base.z + offset.z * explodeFactor
+                );
+            });
+
+            // 2. Electronic Warfare Flight Controller Physical Response on 3D Model
+            const altVelEl = document.getElementById('hud-alt-vel');
+            if (explodeFactor < 0.25 && rpmMultiplier > 0) {
+                if (ewScenario === 'NORMAL') {
+                    droneRoot.position.x *= 0.92;
+                    droneRoot.position.z *= 0.92;
+                    droneRoot.position.y = Math.sin(elapsed * 2.5) * 0.04;
+                    droneRoot.rotation.z = Math.sin(elapsed * 1.5) * 0.012;
+                    droneRoot.rotation.x = Math.cos(elapsed * 1.8) * 0.012;
+                }
+                else if (ewScenario === 'RF_JAM') {
+                    // FAILSAFE RTH cycle: Ascend to safe altitude -> Fly toward Home Pad (-2.6, -2.2) -> Descend
+                    const cycle = (ewElapsed % 12) / 12; // 12-second loop
+                    if (cycle < 0.25) {
+                        // Phase 1: Ascend
+                        const t = cycle / 0.25;
+                        droneRoot.position.set(0, t * 1.05, 0);
+                        droneRoot.rotation.set(0, 0, 0);
+                        if (altVelEl) altVelEl.textContent = `ALT: ${(45 + t * 25).toFixed(1)}m | RTH CLIMB`;
+                    } else if (cycle < 0.72) {
+                        // Phase 2: Cruise back to Home point
+                        const t = (cycle - 0.25) / 0.47;
+                        droneRoot.position.set(-2.6 * t, 1.05, -2.2 * t);
+                        droneRoot.rotation.x = -0.18; // Pitch toward home
+                        droneRoot.rotation.z = 0.14;
+                        if (altVelEl) altVelEl.textContent = `ALT: 70.0m | RTH CRUISE 10m/s`;
+                    } else {
+                        // Phase 3: Auto-land on H pad
+                        const t = (cycle - 0.72) / 0.28;
+                        droneRoot.position.set(-2.6, 1.05 * (1 - t) - 0.85 * t, -2.2);
+                        droneRoot.rotation.set(0, 0, 0);
+                        if (altVelEl) altVelEl.textContent = `ALT: ${Math.max(0, (70 * (1 - t))).toFixed(1)}m | RTH LANDING`;
+                    }
+                }
+                else if (ewScenario === 'FULL_JAM') {
+                    // ATTI MODE: No GPS position lock -> Drone drifts sideways with wind
+                    const driftX = ((ewElapsed * 0.55) % 3.6) - 1.2;
+                    droneRoot.position.x = driftX;
+                    droneRoot.position.y = Math.sin(elapsed * 3.5) * 0.08;
+                    droneRoot.rotation.z = -0.19 + Math.sin(elapsed * 5) * 0.05; // Tilted by wind
+                    if (altVelEl) altVelEl.textContent = `ALT: 44.2m | TRÔI GIÓ: 6.8m/s`;
+
+                    // Animate wind streamlines
+                    windParticlesGroup.children.forEach((line, idx) => {
+                        line.position.x = ((elapsed * 3.2 + idx * 0.4) % 4.5);
+                    });
+                }
+                else if (ewScenario === 'GNSS_SPOOF') {
+                    if (spoofSubmode === 'NFZ_LAND') {
+                        // Forced Landing due to fake No-Fly Zone coordinates
+                        const descend = Math.min(1, (ewElapsed % 8) / 6);
+                        droneRoot.position.set(0, -descend * 1.0, 0);
+                        droneRoot.rotation.z = Math.sin(elapsed * 6) * 0.03;
+                        if (altVelEl) altVelEl.textContent = `ALT: ${(45 * (1 - descend)).toFixed(1)}m | NFZ FORCE LAND`;
+                    } else {
+                        // Spoof Hijack: EKF lured off-course in circular/diagonal drift
+                        droneRoot.position.x = Math.sin(ewElapsed * 0.9) * 1.65;
+                        droneRoot.position.z = Math.cos(ewElapsed * 0.9) * 1.35;
+                        droneRoot.rotation.z = -Math.cos(ewElapsed * 0.9) * 0.22;
+                        droneRoot.rotation.x = Math.sin(ewElapsed * 0.9) * 0.18;
+                        if (altVelEl) altVelEl.textContent = `ALT: 45.0m | SPOOF LỆCH: 9.2m/s`;
+                    }
+                }
+            }
+
+            // 3. Spin Propellers & Thrust Cones
+            propellerBlades.forEach(spinner => {
+                if (rpmMultiplier > 0) {
+                    spinner.rotation.y += delta * 28 * rpmMultiplier * spinner.userData.spinDir;
+                }
+            });
+
+            thrustCones.forEach(cone => {
+                cone.visible = isSimActive && rpmMultiplier > 0 && !isolatedPartId;
+                if (cone.visible) {
+                    cone.material.opacity = 0.12 + Math.sin(elapsed * 8) * 0.05;
+                }
+            });
+
+            // 4. Animate RF OcuSync Waves (turn red if RF jammed)
+            rfWaveRings.forEach((ring, i) => {
+                ring.visible = isSimActive && (!isolatedPartId || isolatedPartId === 'rf_transceiver');
+                if (ring.visible) {
+                    const isJammed = (ewScenario === 'RF_JAM' || ewScenario === 'FULL_JAM');
+                    ring.material.color.setHex(isJammed ? 0xf43f5e : 0x06b6d4);
+                    const phase = (elapsed * 0.9 + i * 0.5) % 1;
+                    const scale = 1 + phase * (isJammed ? 2.2 : 5.5);
+                    ring.scale.set(scale, scale, 1);
+                    ring.material.opacity = (1 - phase) * 0.65;
+                }
+            });
+
+            // 5. Animate GNSS Satellite Waves (turn red/purple if jammed/spoofed)
+            gnssWaveRings.forEach((ring, i) => {
+                ring.visible = isSimActive && (!isolatedPartId || isolatedPartId === 'gnss');
+                if (ring.visible) {
+                    if (ewScenario === 'FULL_JAM') {
+                        ring.material.color.setHex(0xf43f5e);
+                    } else if (ewScenario === 'GNSS_SPOOF') {
+                        ring.material.color.setHex(0xa855f7);
+                    } else {
+                        ring.material.color.setHex(0x10b981);
+                    }
+                    const phase = (elapsed * 0.8 + i * 0.33) % 1;
+                    ring.position.y = 0.85 - phase * 0.58;
+                    const s = 1.2 - phase * 0.5;
+                    ring.scale.set(s, s, 1);
+                    ring.material.opacity = Math.sin(phase * Math.PI) * 0.55;
+                }
+            });
+
+            // 6. Camera Tweening
+            if (camTweenActive && controls) {
+                camera.position.lerp(camTargetPos, 0.08);
+                controls.target.lerp(camTargetLook, 0.08);
+                if (camera.position.distanceTo(camTargetPos) < 0.04) {
+                    camTweenActive = false;
+                }
+            }
+
+            if (controls) controls.update();
+            updateHotspotPositions();
+            renderer.render(scene, camera);
+        }
+
+        /***********************************************************************
+         * 8. BIND ALL UI & DIAGRAM EVENTS
+         ***********************************************************************/
+        function bindUIEvents() {
+            window.addEventListener('resize', () => {
+                if (!camera || !renderer) return;
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // Sidebar Tabs: Parts vs EW Simulation
+            const tabParts = document.getElementById('tab-btn-parts');
+            const tabEw = document.getElementById('tab-btn-ew');
+            const contentParts = document.getElementById('tab-content-parts');
+            const contentEw = document.getElementById('tab-content-ew');
+
+            tabParts.addEventListener('click', () => {
+                tabParts.className = 'py-2 px-2 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center justify-center gap-1.5 transition whitespace-nowrap';
+                tabEw.className = 'py-2 px-2 rounded-lg bg-slate-900/80 text-slate-300 hover:text-rose-300 border border-transparent flex items-center justify-center gap-1.5 transition whitespace-nowrap';
+                contentParts.classList.remove('hidden');
+                contentEw.classList.add('hidden');
+            });
+
+            tabEw.addEventListener('click', () => {
+                tabEw.className = 'py-2 px-2 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center justify-center gap-1.5 transition whitespace-nowrap';
+                tabParts.className = 'py-2 px-2 rounded-lg bg-slate-900/80 text-slate-300 hover:text-cyan-300 border border-transparent flex items-center justify-center gap-1.5 transition whitespace-nowrap';
+                contentEw.classList.remove('hidden');
+                contentParts.classList.add('hidden');
+            });
+
+            // EW Scenario Buttons
+            document.querySelectorAll('.ew-scenario-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setEWScenario(btn.dataset.ew);
+                });
+            });
+
+            // Spoof Sub-mode Buttons
+            const btnSpoofNfz = document.getElementById('btn-spoof-nfz');
+            const btnSpoofHijack = document.getElementById('btn-spoof-hijack');
+
+            btnSpoofNfz.addEventListener('click', () => {
+                spoofSubmode = 'NFZ_LAND';
+                btnSpoofNfz.className = 'p-1.5 rounded text-[11px] font-semibold bg-purple-500/30 text-purple-200 border border-purple-400';
+                btnSpoofHijack.className = 'p-1.5 rounded text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-700';
+                setEWScenario('GNSS_SPOOF');
+            });
+
+            btnSpoofHijack.addEventListener('click', () => {
+                spoofSubmode = 'HIJACK';
+                btnSpoofHijack.className = 'p-1.5 rounded text-[11px] font-semibold bg-purple-500/30 text-purple-200 border border-purple-400';
+                btnSpoofNfz.className = 'p-1.5 rounded text-[11px] font-medium bg-slate-900 text-slate-300 border border-slate-700';
+                setEWScenario('GNSS_SPOOF');
+            });
+
+            // Block Diagram Modal Open / Close & Node Click Sync
+            const diagramModal = document.getElementById('diagram-modal');
+            document.getElementById('btn-open-diagram').addEventListener('click', () => {
+                diagramModal.classList.remove('hidden');
+            });
+            document.getElementById('btn-close-diagram').addEventListener('click', () => {
+                diagramModal.classList.add('hidden');
+            });
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') diagramModal.classList.add('hidden');
+            });
+
+            document.querySelectorAll('.diagram-node').forEach(node => {
+                node.addEventListener('click', () => {
+                    const compId = node.getAttribute('data-comp');
+                    if (compId) {
+                        diagramModal.classList.add('hidden');
+                        handleComponentSelection(compId);
+                    }
+                });
+            });
+
+            // Search Filter
+            document.getElementById('component-search').addEventListener('input', (e) => {
+                buildLeftSidebarList(e.target.value);
+            });
+
+            // Overview Button
+            document.getElementById('btn-overview-all').addEventListener('click', () => {
+                isolatedPartId = null;
+                handleComponentSelection('overview');
+            });
+
+            // Explode Slider & Button
+            document.getElementById('explode-slider').addEventListener('input', (e) => {
+                setExplodeFactor(parseFloat(e.target.value) / 100);
+            });
+
+            document.getElementById('btn-explode-toggle').addEventListener('click', () => {
+                setExplodeFactor(targetExplodeFactor > 0.5 ? 0 : 1);
+            });
+
+            // X-Ray Toggle
+            document.getElementById('btn-xray-toggle').addEventListener('click', () => {
+                toggleXrayMode();
+            });
+
+            // Simulation Toggle
+            document.getElementById('btn-sim-toggle').addEventListener('click', () => {
+                isSimActive = !isSimActive;
+                const btn = document.getElementById('btn-sim-toggle');
+                btn.innerHTML = isSimActive
+                    ? `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span>Sóng RF & Khí động: BẬT</span>`
+                    : `<span class="w-2 h-2 rounded-full bg-slate-500"></span><span>Sóng RF & Khí động: TẮT</span>`;
+            });
+
+            // RPM Selector
+            document.getElementById('select-rpm').addEventListener('change', (e) => {
+                rpmMultiplier = parseFloat(e.target.value);
+            });
+
+            // Toggle 3D Hotspot Pins
+            document.getElementById('btn-toggle-pins').addEventListener('click', () => {
+                showHotspots = !showHotspots;
+                document.getElementById('pins-btn-label').textContent = `Nhãn 3D: ${showHotspots ? 'BẬT' : 'TẮT'}`;
+            });
+
+            // Isolate Part
+            document.getElementById('btn-isolate-part').addEventListener('click', () => {
+                if (activeComponentId === 'overview') return;
+                isolatedPartId = isolatedPartId ? null : activeComponentId;
+                document.getElementById('btn-isolate-part').textContent = isolatedPartId
+                    ? 'Hiển thị lại toàn bộ Drone'
+                    : 'Tách riêng bộ phận này';
+                update3DMaterialHighlights();
+            });
+
+            // Reset Camera & State
+            document.getElementById('btn-reset-cam').addEventListener('click', () => {
+                isolatedPartId = null;
+                setExplodeFactor(0);
+                toggleXrayMode(false);
+                setEWScenario('NORMAL');
+                handleComponentSelection('overview');
+            });
+
+            // Quiz Mode
+            document.getElementById('btn-quiz-mode').addEventListener('click', () => {
+                if (quizActive) {
+                    quizActive = false;
+                    document.getElementById('quiz-banner').classList.add('hidden');
+                } else {
+                    startQuizMode();
+                }
+            });
+
+            document.getElementById('btn-close-quiz').addEventListener('click', () => {
+                quizActive = false;
+                document.getElementById('quiz-banner').classList.add('hidden');
+            });
+
+            // Mobile Sidebar Toggles
+            document.getElementById('btn-mobile-list').addEventListener('click', () => {
+                document.getElementById('left-sidebar').classList.toggle('-translate-x-[115%]');
+            });
+            document.getElementById('btn-toggle-right').addEventListener('click', () => {
+                document.getElementById('right-sidebar').classList.toggle('translate-x-[115%]');
+            });
+        }
+
+        // Safe Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            initThreeScene();
+            buildLeftSidebarList();
+            handleComponentSelection('overview');
+            setEWScenario('NORMAL');
+            bindUIEvents();
+            animate();
+        });
+    </script>
+</body>
+
+</html>

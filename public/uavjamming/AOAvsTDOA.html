@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>So sánh AOA vs TDOA - Tác chiến Điện tử</title>
+    <!-- <script src="https://cdn.tailwindcss.com"></script> -->
+    <script src="./assets/tailwind.min.js"></script>
+    <style>
+        body { background-color: #020617; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; }
+        canvas { background: #050a15; border: 1px solid #1e293b; cursor: crosshair; border-radius: 8px; }
+        .stats-panel { background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; }
+        .mode-active { border-color: #10b981; color: #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); }
+    </style>
+</head>
+<body class="flex flex-col h-screen p-4 overflow-hidden">
+
+    <!-- Header -->
+    <header class="mb-4 flex justify-between items-center border-b border-slate-800 pb-2">
+        <div>
+            <h1 class="text-xl font-bold text-emerald-500 uppercase">Phân tích Kỹ thuật Định vị: AOA vs TDOA</h1>
+            <p class="text-[10px] text-slate-500">Cố vấn: Đại úy Nguyễn Văn Biên | Đối tượng: Drone mục tiêu</p>
+        </div>
+        <div class="flex gap-4">
+            <button onclick="setMode('aoa')" id="btn-aoa" class="px-4 py-2 rounded border border-slate-700 text-xs font-bold transition-all uppercase">Tam giác đạc (AOA)</button>
+            <button onclick="setMode('tdoa')" id="btn-tdoa" class="px-4 py-2 rounded border border-slate-700 text-xs font-bold transition-all uppercase">Định vị Hyperbol (TDOA)</button>
+        </div>
+    </header>
+
+    <div class="flex-1 flex gap-4">
+        <!-- Main Canvas -->
+        <div class="flex-[3] relative">
+            <canvas id="simCanvas"></canvas>
+            <div class="absolute top-4 left-4 stats-panel p-3 rounded text-[10px] space-y-1">
+                <p class="text-emerald-400 font-bold uppercase mb-2">Thông số thời gian thực</p>
+                <div id="data-display"></div>
+            </div>
+        </div>
+
+        <!-- Technical Sidebar -->
+        <aside class="flex-1 stats-panel p-5 rounded-lg overflow-y-auto">
+            <h2 class="text-sm font-bold text-blue-400 mb-4 border-b border-slate-700 pb-2 uppercase">Nguyên lý Hình học</h2>
+            
+            <div id="tech-info" class="text-xs leading-relaxed space-y-4">
+                <!-- Content injected via JS -->
+            </div>
+
+            <div class="mt-8 p-4 bg-emerald-950/20 border border-emerald-900/50 rounded">
+                <p class="text-[10px] text-emerald-500 font-bold uppercase mb-1">Cố vấn Đại úy Nguyễn Văn Biên:</p>
+                <p id="tactical-note" class="text-[11px] text-emerald-200/80 italic"></p>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const dataDisplay = document.getElementById('data-display');
+        const techInfo = document.getElementById('tech-info');
+        const tacticalNote = document.getElementById('tactical-note');
+
+        let width, height;
+        let mode = 'aoa'; // 'aoa' or 'tdoa'
+        let drone = { x: 300, y: 200 };
+        
+        // Cố định 3 trạm thu cho cả 2 phương pháp để dễ so sánh
+        const stations = [
+            { id: 1, x: 0.2, y: 0.2, label: 'S1 (Master)' },
+            { id: 2, x: 0.8, y: 0.3, label: 'S2 (Slave)' },
+            { id: 3, x: 0.5, y: 0.8, label: 'S3 (Slave)' }
+        ];
+
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            canvas.addEventListener('mousemove', e => {
+                const rect = canvas.getBoundingClientRect();
+                drone.x = e.clientX - rect.left;
+                drone.y = e.clientY - rect.top;
+            });
+            setMode('aoa');
+            animate();
+        }
+
+        function resize() {
+            width = canvas.width = canvas.parentElement.clientWidth;
+            height = canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        function setMode(m) {
+            mode = m;
+            document.getElementById('btn-aoa').className = `px-4 py-2 rounded border text-xs font-bold transition-all uppercase ${m === 'aoa' ? 'mode-active' : 'border-slate-700 text-slate-400'}`;
+            document.getElementById('btn-tdoa').className = `px-4 py-2 rounded border text-xs font-bold transition-all uppercase ${m === 'tdoa' ? 'mode-active' : 'border-slate-700 text-slate-400'}`;
+            updateStaticText();
+        }
+
+        function updateStaticText() {
+            if (mode === 'aoa') {
+                techInfo.innerHTML = `
+                    <p><b class="text-emerald-400">AOA (Angle of Arrival):</b> Mỗi trạm thu đo góc tới &theta; của tín hiệu Drone.</p>
+                    <p><b>Cơ chế:</b> Giao điểm của các tia (Rays) phát ra từ trạm thu chính là vị trí vật thể.</p>
+                    <p><b>Yêu cầu:</b> Anten mảng có khả năng đo pha hoặc quét cơ khí.</p>
+                `;
+                tacticalNote.innerText = "Tam giác đạc rất hữu ích khi ta chỉ có 2 trạm thu, nhưng độ chính xác giảm nhanh khi Drone ở xa (sai số góc nhân với khoảng cách).";
+            } else {
+                techInfo.innerHTML = `
+                    <p><b class="text-blue-400">TDOA (Time Difference):</b> Đo chênh lệch thời gian &Delta;t giữa các trạm thu.</p>
+                    <p><b>Cơ chế:</b> Hiệu số khoảng cách không đổi tạo ra các đường Hyperbol. Giao điểm các Hyperbol là vị trí Drone.</p>
+                    <p><b>Yêu cầu:</b> Đồng bộ thời gian cực kỳ chính xác giữa các trạm (nanoseconds).</p>
+                `;
+                tacticalNote.innerText = "TDOA là tiêu chuẩn vàng cho chống Drone hiện đại vì nó xử lý tốt tín hiệu nhảy tần và không yêu cầu anten xoay cồng kềnh.";
+            }
+        }
+
+        function drawGrid() {
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i < width; i += 40) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, height); ctx.stroke();
+            }
+            for (let i = 0; i < height; i += 40) {
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(width, i); ctx.stroke();
+            }
+        }
+
+        function drawStations() {
+            stations.forEach(s => {
+                const sx = s.x * width;
+                const sy = s.y * height;
+                
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath();
+                ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '10px monospace';
+                ctx.fillText(s.label, sx + 10, sy + 5);
+            });
+        }
+
+        function drawDrone() {
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(drone.x - 10, drone.y - 10); ctx.lineTo(drone.x + 10, drone.y + 10);
+            ctx.moveTo(drone.x + 10, drone.y - 10); ctx.lineTo(drone.x - 10, drone.y + 10);
+            ctx.stroke();
+            
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+            ctx.beginPath();
+            ctx.arc(drone.x, drone.y, 20, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawAOA() {
+            let dataHtml = "";
+            stations.forEach((s, i) => {
+                if (i > 1) return; // Chỉ cần 2 trạm để làm tam giác đạc
+                const sx = s.x * width;
+                const sy = s.y * height;
+                const angle = Math.atan2(drone.y - sy, drone.x - sx);
+                
+                // Vẽ tia
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                const lineX = sx + Math.cos(angle) * 2000;
+                const lineY = sy + Math.sin(angle) * 2000;
+                ctx.lineTo(lineX, lineY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                dataHtml += `<p>S${s.id} Angle: <span class="text-emerald-400">${(angle * 180 / Math.PI).toFixed(1)}°</span></p>`;
+            });
+            dataDisplay.innerHTML = dataHtml;
+        }
+
+        function drawTDOA() {
+            let dataHtml = "";
+            const master = stations[0];
+            const mx = master.x * width;
+            const my = master.y * height;
+            const dMaster = Math.sqrt((drone.x - mx)**2 + (drone.y - my)**2);
+
+            // Vẽ các đường Hyperbol
+            for (let i = 1; i < stations.length; i++) {
+                const slave = stations[i];
+                const sx = slave.x * width;
+                const sy = slave.y * height;
+                const dSlave = Math.sqrt((drone.x - sx)**2 + (drone.y - sy)**2);
+                const dDiff = dMaster - dSlave;
+
+                // Vẽ Hyperbol bằng cách quét các điểm trên grid
+                ctx.strokeStyle = i === 1 ? 'rgba(59, 130, 246, 0.6)' : 'rgba(168, 85, 247, 0.6)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                
+                // Vẽ tập hợp các điểm có cùng hiệu khoảng cách
+                for (let x = 0; x < width; x += 5) {
+                    for (let y = 0; y < height; y += 5) {
+                        const dist1 = Math.sqrt((x - mx)**2 + (y - my)**2);
+                        const dist2 = Math.sqrt((x - sx)**2 + (y - sy)**2);
+                        if (Math.abs((dist1 - dist2) - dDiff) < 1.5) {
+                            ctx.rect(x, y, 2, 2);
+                        }
+                    }
+                }
+                ctx.fill();
+                
+                dataHtml += `<p>&Delta;d (S1-S${slave.id}): <span class="text-blue-400">${Math.round(dDiff)} units</span></p>`;
+            }
+            dataDisplay.innerHTML = dataHtml;
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            drawGrid();
+            drawStations();
+            
+            if (mode === 'aoa') {
+                drawAOA();
+            } else {
+                drawTDOA();
+            }
+            
+            drawDrone();
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

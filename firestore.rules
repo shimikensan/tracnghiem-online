@@ -12,5 +12,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if true;
     }
+
+    // Cho phép lưu trữ, đọc và xóa phương án mô phỏng tác chiến C-UAS
+    match /tactical_scenarios/{scenarioId} {
+      allow read: if true;
+      allow create, update, delete: if true;
+    }
   }
 }

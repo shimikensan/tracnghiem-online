@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Radar Mảng pha AESA</title>
+    <!-- <script src="https://cdn.tailwindcss.com"></script> -->
+    <script src="./assets/tailwind.min.js"></script>
+    <style>
+        body { background-color: #020617; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; }
+        canvas { background: #000; border: 1px solid #1e293b; border-radius: 4px; }
+        .grid-glow { box-shadow: 0 0 20px rgba(16, 185, 129, 0.2); }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden p-4">
+
+    <!-- Header Quân sự -->
+    <header class="mb-4 border-l-4 border-emerald-500 pl-4">
+        <h1 class="text-2xl font-bold text-emerald-400 uppercase tracking-tighter">Hệ thống Radar Mảng pha (AESA) - Quét điện tử tầng thấp</h1>
+        <p class="text-xs text-slate-500 italic">Mô phỏng Học thuật/Kỹ thuật</p>
+    </header>
+
+    <div class="flex flex-1 gap-4 overflow-hidden">
+        <!-- Khu vực hiển thị chính -->
+        <div class="flex-[2] relative flex flex-col">
+            <canvas id="radarCanvas" class="flex-1 w-full grid-glow"></canvas>
+            
+            <!-- Dashboard Thông số -->
+            <div class="mt-4 grid grid-cols-4 gap-4">
+                <div class="bg-slate-900/80 p-3 rounded border border-slate-800">
+                    <span class="block text-xs text-slate-500 uppercase">Chế độ quét</span>
+                    <span id="scan-mode" class="text-emerald-400 font-bold">Tự động (Search)</span>
+                </div>
+                <div class="bg-slate-900/80 p-3 rounded border border-slate-800">
+                    <span class="block text-xs text-slate-500 uppercase">Góc quét (&theta;)</span>
+                    <span id="scan-angle" class="text-emerald-400 font-bold">0.00°</span>
+                </div>
+                <div class="bg-slate-900/80 p-3 rounded border border-slate-800">
+                    <span class="block text-xs text-slate-500 uppercase">Độ trễ Pha (&Delta;&phi;)</span>
+                    <span id="phase-shift" class="text-blue-400 font-bold">0.00 rad</span>
+                </div>
+                <div class="bg-slate-900/80 p-3 rounded border border-slate-800">
+                    <span class="block text-xs text-slate-500 uppercase">Mục tiêu</span>
+                    <span id="target-status" class="text-red-500 font-bold">NONE</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng điều khiển và giải thích -->
+        <aside class="flex-1 bg-slate-900/50 p-6 rounded-lg border border-slate-800 overflow-y-auto">
+            <h2 class="text-lg font-bold text-emerald-400 mb-4 border-b border-slate-700 pb-2">Điều khiển Hệ thống</h2>
+            
+            <div class="space-y-6 text-sm">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-2">Tốc độ quét điện tử</label>
+                    <input type="range" id="scan-speed" min="1" max="10" value="3" class="w-full accent-emerald-500">
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="toggleMode()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 p-2 rounded font-bold transition">Chuyển Chế độ</button>
+                    <button onclick="addTarget()" class="flex-1 bg-red-600 hover:bg-red-500 p-2 rounded font-bold transition">Thả Drone</button>
+                </div>
+
+                <div class="mt-8">
+                    <h3 class="font-bold text-blue-400 mb-2">Nguyên lý Hoạt động</h3>
+                    <p class="text-slate-300 leading-relaxed text-xs">
+                        Radar mảng pha thay đổi hướng búp sóng bằng cách điều khiển <b>độ lệch pha</b> giữa các phần tử anten kế tiếp. 
+                        Công thức hướng búp sóng:
+                        <br><br>
+                        <code class="bg-black p-1 block text-center">sin(&theta;) = (&lambda; &middot; &Delta;&phi;) / (2&pi; &middot; d)</code>
+                        <br>
+                        - &theta;: Góc lệch búp sóng<br>
+                        - &Delta;&phi;: Độ lệch pha giữa các phần tử<br>
+                        - d: Khoảng cách giữa các anten
+                    </p>
+                </div>
+
+                <div class="p-4 bg-yellow-950/20 border border-yellow-700/50 rounded">
+                    <p class="text-[10px] text-yellow-500 uppercase font-bold mb-1">Cố vấn Đại úy Nguyễn Văn Biên:</p>
+                    <p class="text-[11px] text-yellow-200/80">
+                        Nhờ khả năng điều khiển búp sóng linh hoạt, nó có thể tập trung năng lượng vào mục tiêu và triệt tiêu các tín hiệu thừa, giúp radar khó bị phát hiện bởi các thiết bị cảnh báo sớm của đối phương. 
+                    </p>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('radarCanvas');
+        const ctx = canvas.getContext('2d');
+        const scanModeEl = document.getElementById('scan-mode');
+        const scanAngleEl = document.getElementById('scan-angle');
+        const phaseShiftEl = document.getElementById('phase-shift');
+        const targetStatusEl = document.getElementById('target-status');
+
+        let width, height;
+        let elements = 16; // Number of antenna elements
+        let scanAngle = 0;
+        let autoScan = true;
+        let scanSpeed = 0.02;
+        let targets = [];
+        let particles = [];
+
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            animate();
+        }
+
+        function resize() {
+            width = canvas.width = canvas.parentElement.clientWidth;
+            height = canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        function toggleMode() {
+            autoScan = !autoScan;
+            scanModeEl.innerText = autoScan ? "Tự động (Search)" : "Bám mục tiêu (Track)";
+            scanModeEl.className = autoScan ? "text-emerald-400 font-bold" : "text-yellow-400 font-bold";
+        }
+
+        function addTarget() {
+            targets.push({
+                x: Math.random() * (width - 100) + 50,
+                y: Math.random() * (height - 200) + 50,
+                radius: 5,
+                detected: false,
+                id: Math.floor(Math.random() * 9999)
+            });
+        }
+
+        function drawPhasedArray() {
+            const arrayWidth = 300;
+            const startX = width / 2 - arrayWidth / 2;
+            const y = height - 50;
+            const spacing = arrayWidth / (elements - 1);
+
+            for (let i = 0; i < elements; i++) {
+                const x = startX + i * spacing;
+                
+                // Cấu trúc khối T/R
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(x - 5, y, 10, 20);
+                
+                // Hiệu ứng pha (màu sắc thay đổi theo pha)
+                const phase = (i * scanAngle) % (Math.PI * 2);
+                ctx.fillStyle = `hsl(${150 + Math.sin(phase) * 30}, 70%, 50%)`;
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawBeam() {
+            const startX = width / 2;
+            const startY = height - 50;
+            const beamLen = height - 100;
+            
+            ctx.save();
+            ctx.translate(startX, startY);
+            ctx.rotate(scanAngle);
+
+            // Búp sóng chính (Main Lobe)
+            const grad = ctx.createLinearGradient(0, 0, 0, -beamLen);
+            grad.addColorStop(0, 'rgba(16, 185, 129, 0.4)');
+            grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-40, -beamLen);
+            ctx.lineTo(40, -beamLen);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sidelobes (Búp sóng phụ - thể hiện thực tế radar)
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.05)';
+            ctx.beginPath();
+            ctx.ellipse(-50, -20, 30, 10, -Math.PI/4, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(50, -20, 30, 10, Math.PI/4, 0, Math.PI*2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function updateSimulation() {
+            const speedInput = document.getElementById('scan-speed').value;
+            scanSpeed = speedInput * 0.005;
+
+            if (autoScan) {
+                scanAngle = Math.sin(Date.now() * 0.001 * speedInput) * 1.2;
+            } else if (targets.length > 0) {
+                // Tracking mode: Lock onto first target
+                const t = targets[0];
+                const dx = t.x - width/2;
+                const dy = t.y - (height - 50);
+                const desiredAngle = Math.atan2(dy, dx) + Math.PI/2;
+                scanAngle += (desiredAngle - scanAngle) * 0.1;
+            }
+
+            scanAngleEl.innerText = `${(scanAngle * 180 / Math.PI).toFixed(2)}°`;
+            phaseShiftEl.innerText = `${Math.abs(scanAngle / elements).toFixed(3)} rad`;
+
+            // Kiểm tra va chạm búp sóng với mục tiêu
+            let anyDetected = false;
+            targets.forEach(t => {
+                const dx = t.x - width/2;
+                const dy = t.y - (height - 50);
+                const angleToTarget = Math.atan2(dy, dx) + Math.PI/2;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+
+                if (Math.abs(angleToTarget - scanAngle) < 0.1 && dist < height) {
+                    t.detected = true;
+                    anyDetected = true;
+                    // Tạo hiệu ứng tia phản hồi
+                    if (Math.random() > 0.8) {
+                        particles.push({x: t.x, y: t.y, life: 1});
+                    }
+                } else {
+                    t.detected = false;
+                }
+            });
+
+            targetStatusEl.innerText = anyDetected ? "DETECTED" : "NONE";
+            targetStatusEl.className = anyDetected ? "text-red-500 font-bold" : "text-slate-500 font-bold";
+        }
+
+        function drawTargets() {
+            targets.forEach(t => {
+                ctx.strokeStyle = t.detected ? '#ff0000' : '#475569';
+                ctx.lineWidth = 2;
+                
+                // Hình chữ thập Drone
+                ctx.beginPath();
+                ctx.moveTo(t.x - 10, t.y); ctx.lineTo(t.x + 10, t.y);
+                ctx.moveTo(t.x, t.y - 10); ctx.lineTo(t.x, t.y + 10);
+                ctx.stroke();
+
+                if (t.detected) {
+                    ctx.fillStyle = 'rgba(255, 0, 0, 0.2)';
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, 20 + Math.sin(Date.now()*0.01)*5, 0, Math.PI*2);
+                    ctx.fill();
+                    
+                    // Box ID
+                    ctx.fillStyle = '#ff0000';
+                    ctx.font = '10px monospace';
+                    ctx.fillText(`UAV-${t.id}`, t.x + 15, t.y - 15);
+                }
+            });
+
+            // Vẽ tia phản hồi
+            particles.forEach((p, i) => {
+                ctx.strokeStyle = `rgba(16, 185, 129, ${p.life})`;
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(width/2, height-50);
+                ctx.stroke();
+                p.life -= 0.05;
+                if (p.life <= 0) particles.splice(i, 1);
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Vẽ lưới radar (Polar grid)
+            ctx.strokeStyle = '#064e3b';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 5; i++) {
+                ctx.beginPath();
+                ctx.arc(width/2, height-50, i * 150, Math.PI, 0);
+                ctx.stroke();
+            }
+
+            updateSimulation();
+            drawBeam();
+            drawPhasedArray();
+            drawTargets();
+            
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

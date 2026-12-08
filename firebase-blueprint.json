@@ -91,6 +91,42 @@
         }
       },
       "required": ["id", "question", "options", "correctAnswer"]
+    },
+    "TacticalScenario": {
+      "title": "TacticalScenario",
+      "description": "Phương án bố trí khí tài tác chiến C-UAS trên bản đồ số",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Tên phương án tác chiến"
+        },
+        "missionTarget": {
+          "type": "object",
+          "description": "Tọa độ mục tiêu cần bảo vệ (lat, lng)"
+        },
+        "devices": {
+          "type": "array",
+          "description": "Danh sách khí tài phát hiện và chế áp triển khai"
+        },
+        "protectionZones": {
+          "type": "array",
+          "description": "Các vùng cấm bay/vùng đỏ trên bản đồ"
+        },
+        "annotations": {
+          "type": "array",
+          "description": "Chú thích chiến thuật trên bản đồ"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Cán bộ lập phương án"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Thời gian lưu phương án"
+        }
+      },
+      "required": ["name", "devices"]
     }
   },
   "firestore": {
@@ -101,6 +137,10 @@
     "/exam_questions/{questionId}": {
       "schema": "ExamQuestion",
       "description": "Ngân hàng câu hỏi trắc nghiệm"
+    },
+    "/tactical_scenarios/{scenarioId}": {
+      "schema": "TacticalScenario",
+      "description": "Phương án mô phỏng tác chiến chế áp UAV"
     }
   }
 }

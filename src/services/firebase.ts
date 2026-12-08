@@ -15,6 +15,7 @@ import {
   writeBatch
 } from 'firebase/firestore';
 import { ExamResultRecord, Question } from '../types/quiz';
+import { TacticalScenarioRecord } from '../types/tactical';
 
 /**
  * =========================================================================================
@@ -39,6 +40,7 @@ import appletConfig from '../../firebase-applet-config.json';
 const STORAGE_KEY_CONFIG = 'uav_custom_firebase_config';
 const STORAGE_KEY_LOCAL_RESULTS = 'uav_exam_local_results';
 const STORAGE_KEY_LOCAL_QUESTIONS = 'uav_exam_local_questions';
+const STORAGE_KEY_LOCAL_SCENARIOS = 'uav_tactical_scenarios';
 
 export function getActiveFirebaseConfig() {
   // 1. Ưu tiên cấu hình tự động từ firebase-applet-config.json (đã được cấp quyền)
@@ -625,4 +627,130 @@ function deleteResultFromLocalStorage(docId: string) {
   } catch (err) {
     console.warn('Lỗi xóa local result:', err);
   }
+}
+
+/* =========================================================================================
+ * QUẢN LÝ PHƯƠNG ÁN MÔ PHỎNG TÁC CHIẾN C-UAS (`tactical_scenarios`)
+ * ========================================================================================= */
+
+export async function saveTacticalScenarioToFirestore(
+  scenario: TacticalScenarioRecord
+): Promise<{ success: boolean; id?: string; mode: 'firestore' | 'local'; error?: string }> {
+  const localId = 'local_scen_' + Date.now();
+  const payloadToSave: TacticalScenarioRecord = {
+    ...scenario,
+    createdAt: scenario.createdAt || new Date().toISOString(),
+  };
+
+  // Lưu dự phòng localStorage
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_LOCAL_SCENARIOS);
+    const list: TacticalScenarioRecord[] = raw ? JSON.parse(raw) : [];
+    list.unshift({ ...payloadToSave, id: localId });
+    localStorage.setItem(STORAGE_KEY_LOCAL_SCENARIOS, JSON.stringify(list.slice(0, 50)));
+  } catch (err) {
+    console.warn('Lỗi lưu local scenario:', err);
+  }
+
+  const db = getFirebaseDb();
+  if (!db) {
+    return { success: true, id: localId, mode: 'local' };
+  }
+
+  try {
+    const docData = {
+      name: payloadToSave.name,
+      missionTarget: payloadToSave.missionTarget,
+      devices: payloadToSave.devices.map((d) => ({
+        id: d.id,
+        type: d.type,
+        name: d.name,
+        color: d.color,
+        latlng: d.latlng,
+        radius: d.radius,
+        heading: d.heading,
+        beamwidth: d.beamwidth,
+        bands: d.bands || null,
+        landingPoint: d.landingPoint || null,
+      })),
+      protectionZones: (payloadToSave.protectionZones || []).map((poly) => ({ points: poly })),
+      annotations: payloadToSave.annotations || [],
+      createdBy: payloadToSave.createdBy || 'Cán bộ tác chiến',
+      createdAt: payloadToSave.createdAt,
+      serverSavedAt: serverTimestamp(),
+    };
+    const ref = await addDoc(collection(db, 'tactical_scenarios'), docData);
+    return { success: true, id: ref.id, mode: 'firestore' };
+  } catch (err: any) {
+    console.error('Lỗi lưu phương án lên Firestore:', err);
+    return {
+      success: true,
+      id: localId,
+      mode: 'local',
+      error: err?.message || 'Đã lưu phương án ở bộ nhớ máy khách.',
+    };
+  }
+}
+
+export async function fetchTacticalScenariosFromFirestore(): Promise<{
+  scenarios: TacticalScenarioRecord[];
+  source: 'firestore' | 'local';
+}> {
+  const db = getFirebaseDb();
+  if (db) {
+    try {
+      const q = query(collection(db, 'tactical_scenarios'), orderBy('createdAt', 'desc'), limit(50));
+      const snap = await getDocs(q);
+      const list: TacticalScenarioRecord[] = snap.docs.map((docSnap) => {
+        const d = docSnap.data();
+        const zonesRaw = Array.isArray(d.protectionZones) ? d.protectionZones : [];
+        const zones = zonesRaw.map((z: any) => (Array.isArray(z) ? z : z?.points || []));
+        return {
+          id: docSnap.id,
+          name: d.name || 'Phương án không tên',
+          missionTarget: d.missionTarget || { lat: 21.0367, lng: 105.8347 },
+          devices: Array.isArray(d.devices) ? d.devices : [],
+          protectionZones: zones,
+          annotations: Array.isArray(d.annotations) ? d.annotations : [],
+          createdBy: d.createdBy || 'Cán bộ',
+          createdAt: d.createdAt || new Date().toISOString(),
+        };
+      });
+      return { scenarios: list, source: 'firestore' };
+    } catch (err) {
+      console.warn('Chuyển sang tải phương án từ localStorage:', err);
+    }
+  }
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_LOCAL_SCENARIOS);
+    const list: TacticalScenarioRecord[] = raw ? JSON.parse(raw) : [];
+    return { scenarios: list, source: 'local' };
+  } catch {
+    return { scenarios: [], source: 'local' };
+  }
+}
+
+export async function deleteTacticalScenarioFromFirestore(docId: string): Promise<boolean> {
+  const db = getFirebaseDb();
+  if (db && !docId.startsWith('local_')) {
+    try {
+      await deleteDoc(doc(db, 'tactical_scenarios', docId));
+    } catch (err) {
+      console.error('Lỗi xóa phương án trên Firestore:', err);
+    }
+  }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_LOCAL_SCENARIOS);
+    if (raw) {
+      const list: TacticalScenarioRecord[] = JSON.parse(raw);
+      localStorage.setItem(
+        STORAGE_KEY_LOCAL_SCENARIOS,
+        JSON.stringify(list.filter((s) => s.id !== docId))
+      );
+    }
+  } catch {
+    // ignore
+  }
+  return true;
 }

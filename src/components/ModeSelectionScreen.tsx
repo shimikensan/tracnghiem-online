@@ -12,7 +12,10 @@ import {
   ArrowLeft,
   Shield,
   HelpCircle,
-  Award
+  Award,
+  Crosshair,
+  Radio,
+  MapPin
 } from 'lucide-react';
 
 interface Props {
@@ -21,6 +24,7 @@ interface Props {
   examQuestionsCount: number;
   onSelectTraining: () => void;
   onSelectExam: () => void;
+  onSelectTacticalSim: () => void;
   onBackToLogin: () => void;
 }
 
@@ -30,6 +34,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
   examQuestionsCount,
   onSelectTraining,
   onSelectExam,
+  onSelectTacticalSim,
   onBackToLogin,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -47,7 +52,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
   }, []);
 
   return (
-    <div ref={containerRef} className="max-w-5xl mx-auto px-4 py-8 sm:py-12 relative z-10">
+    <div ref={containerRef} className="max-w-6xl mx-auto px-4 py-8 sm:py-12 relative z-10">
       {/* Learner Identity Bar */}
       <div className="mb-8 bg-[#091224]/78 border border-cyan-500/25 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl tactical-mode-card">
         <div className="flex items-center gap-3.5">
@@ -83,13 +88,13 @@ export const ModeSelectionScreen: React.FC<Props> = ({
         <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance max-w-2xl mx-auto drop-shadow-md">
           Lựa Chọn Nội Dung Tham Gia
         </h2>
-        <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl mx-auto">
-          Chọn <strong className="text-slate-100">(1) Đào tạo</strong> để học chuyên đề và ôn luyện câu hỏi có giải thích, hoặc chọn <strong className="text-slate-100">(2) Kiểm tra</strong> để làm bài sát hạch chính thức.
+        <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-3xl mx-auto">
+          Chọn <strong className="text-slate-100">(1) Đào tạo</strong> để học chuyên đề, <strong className="text-slate-100">(2) Kiểm tra</strong> để làm bài sát hạch, hoặc <strong className="text-emerald-300">(3) Mô phỏng tác chiến UAV</strong> để thực hành bố trí đội hình C-UAS trên bản đồ số.
         </p>
       </div>
 
-      {/* Two Content Mode Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+      {/* Three Content Mode Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         {/* (1) Đào tạo */}
         <div className="bg-[#091224]/78 border border-cyan-500/25 hover:border-sky-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
@@ -184,6 +189,51 @@ export const ModeSelectionScreen: React.FC<Props> = ({
             className="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>Bắt đầu Kiểm tra</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* (3) Mô phỏng tác chiến UAV */}
+        <div className="bg-[#091224]/78 border border-emerald-500/25 hover:border-emerald-400/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
+          <div>
+            <div className="flex items-center justify-between mb-5">
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+                <Crosshair className="w-6 h-6" />
+              </div>
+              <span className="text-xs font-mono font-semibold text-emerald-400 tracking-wide">
+                03. Nội dung
+              </span>
+            </div>
+
+            <h3 className="text-xl font-bold text-white mb-2">
+              (3) Mô phỏng tác chiến UAV
+            </h3>
+            <p className="text-sm text-slate-300 leading-relaxed mb-6">
+              Phần mềm sa bàn bản đồ số mô phỏng phương án bố trí lực lượng phát hiện, gây nhiễu chế áp điện tử và giả lập bầy đàn UAV xâm nhập mục tiêu bảo vệ theo thời gian thực.
+            </p>
+
+            <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs text-slate-300 mb-8">
+              <div className="flex items-start gap-2.5">
+                <Radio className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>Triển khai <strong className="text-white">Radar AESA, RF TDOA, Camera EO/IR</strong> &amp; tổ hợp chế áp <strong className="text-white">RF / GNSS / Spoofing</strong></span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                <span>Tương tác sa bàn bản đồ tác chiến: vẽ vùng cấm bay, thước đo cự ly, thả bầy đàn UAV &amp; cảnh báo C2</span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <BookOpen className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>Tích hợp tài liệu lý thuyết chuyên sâu &amp; lưu/quản lý phương án tác chiến trực tuyến</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onSelectTacticalSim}
+            className="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-emerald-600/20"
+          >
+            <span>Vào Mô phỏng tác chiến</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>

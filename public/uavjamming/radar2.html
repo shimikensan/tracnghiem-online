@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Băng tần Radar AESA - EW Advisor</title>
+    <!-- <script src="https://cdn.tailwindcss.com"></script> -->
+    <script src="./assets/tailwind.min.js"></script>
+    <style>
+        body { background-color: #020617; color: #f1f5f9; font-family: 'JetBrains Mono', monospace; }
+        canvas { background: #000; border: 1px solid #334155; border-radius: 4px; cursor: crosshair; }
+        .band-card { border-top: 4px solid transparent; transition: all 0.3s; }
+        .s-band { border-top-color: #3b82f6; }
+        .x-band { border-top-color: #10b981; }
+        .k-band { border-top-color: #f43f5e; }
+        .active-band { background: rgba(255, 255, 255, 0.05); transform: translateY(-2px); }
+    </style>
+</head>
+<body class="flex flex-col h-screen p-4 overflow-hidden">
+
+    <header class="mb-4 border-l-4 border-yellow-500 pl-4 flex justify-between items-center">
+        <div>
+            <h1 class="text-xl font-bold text-yellow-500 uppercase tracking-tighter">Phân tích Băng tần & Độ phân giải Radar AESA</h1>
+            <p class="text-[10px] text-slate-500 italic">Mô phỏng tương tác: Tương quan giữa Bước sóng và Kích thước Drone</p>
+        </div>
+        
+    </header>
+
+    <div class="flex-1 flex gap-4 overflow-hidden">
+        <!-- Radar View Area -->
+        <div class="flex-[3] relative flex flex-col">
+            <canvas id="radarCanvas" class="flex-1 w-full"></canvas>
+            
+            <div class="absolute bottom-4 left-4 flex gap-4">
+                <div class="bg-black/80 p-2 rounded border border-slate-700 text-[10px]">
+                    <span class="text-slate-500">KÍCH THƯỚC DRONE:</span>
+                    <select id="droneSize" class="bg-transparent text-white outline-none">
+                        <option value="large">Lớn (M-600) - RCS: 0.5m²</option>
+                        <option value="medium" selected>Trung bình (Mavic) - RCS: 0.01m²</option>
+                        <option value="micro">Siêu nhỏ (FPV) - RCS: 0.001m²</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Band Selection Sidebar -->
+        <aside class="flex-1 flex flex-col gap-3 overflow-y-auto">
+            <h2 class="text-xs font-bold text-slate-400 uppercase border-b border-slate-800 pb-2">Lựa chọn Băng tần</h2>
+            
+            <!-- S-Band -->
+            <div id="card-s" class="band-card s-band p-3 bg-slate-900/50 rounded cursor-pointer" onclick="setBand('S')">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs font-bold text-blue-400">Băng tần S (2-4 GHz) (R>20KM)</span>
+                    <span class="text-[9px] bg-blue-900/30 px-1 rounded">Cự ly Xa</span>
+                </div>
+                <p class="text-[10px] text-slate-400 leading-relaxed">
+                    Bước sóng dài (10cm). Ít bị ảnh hưởng bởi thời tiết. Độ phân giải kém, khó phát hiện Drone siêu nhỏ (RCS thấp).
+                </p>
+            </div>
+
+            <!-- X-Band -->
+            <div id="card-x" class="band-card x-band p-3 bg-slate-900/50 rounded cursor-pointer active-band" onclick="setBand('X')">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs font-bold text-emerald-400">Băng tần X (8-12 GHz) (R = 5 - 10KM)</span>
+                    <span class="text-[9px] bg-emerald-900/30 px-1 rounded">Đa năng</span>
+                </div>
+                <p class="text-[10px] text-slate-400 leading-relaxed">
+                    Bước sóng trung bình (3cm). Cân bằng tốt nhất giữa cự ly và độ chính xác bám bắt. Tiêu chuẩn cho C-UAS.
+                </p>
+            </div>
+
+            <!-- K-Band -->
+            <div id="card-k" class="band-card k-band p-3 bg-slate-900/50 rounded cursor-pointer" onclick="setBand('K')">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs font-bold text-red-400">Băng tần K (18-27 GHz) (R < 2KM)</span>
+                    <span class="text-[9px] bg-red-900/30 px-1 rounded">Siêu chính xác</span>
+                </div>
+                <p class="text-[10px] text-slate-400 leading-relaxed">
+                    Bước sóng cực ngắn (1cm). Phát hiện được Micro-Drone và chim. Cự ly ngắn, nhạy cảm với mưa/sương mù.
+                </p>
+            </div>
+
+            <div class="mt-auto p-3 bg-yellow-950/10 border border-yellow-800/30 rounded">
+                <p class="text-[10px] text-yellow-500 font-bold uppercase mb-1">Phân tích:</p>
+                <p id="analysis-text" class="text-[10px] text-yellow-200/70 leading-relaxed">
+                    Đang tính toán dữ liệu phổ...
+                </p>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('radarCanvas');
+        const ctx = canvas.getContext('2d');
+        const droneSizeSelect = document.getElementById('droneSize');
+        const analysisText = document.getElementById('analysis-text');
+
+        let width, height;
+        let currentBand = 'X';
+        let drones = [];
+        let scanAngle = 0;
+
+        const bandConfigs = {
+            'S': { color: '#3b82f6', beamWidth: 0.25, range: 600, resolution: 30, text: "Băng S phù hợp để cảnh giới sớm các UAV cỡ lớn xâm nhập từ hướng Hồ Tây. Khó khóa mục tiêu nhỏ." },
+            'X': { color: '#10b981', beamWidth: 0.12, range: 450, resolution: 15, text: "Băng tần X (8–12 GHz) được coi là 'điểm ngọt' (sweet spot) và là lựa chọn tối ưu cho các hệ thống radar mảng pha quét Drone trong môi trường đô thị nhờ sự cân bằng hoàn hảo giữa độ phân giải, kích thước thiết bị và khả năng hoạt động trong điều kiện phức tạp." },
+            'K': { color: '#f43f5e', beamWidth: 0.04, range: 250, resolution: 5, text: "Băng K chuyên dụng để phát hiện FPV siêu nhỏ bay tầng thấp giữa các tòa nhà. Cần đặt mật độ trạm cao." }
+        };
+
+        const rcsConfigs = {
+            'large': { size: 10, rcsLabel: '0.5 m²', visibilityThreshold: 0.1 },
+            'medium': { size: 5, rcsLabel: '0.01 m²', visibilityThreshold: 0.4 },
+            'micro': { size: 2, rcsLabel: '0.001 m²', visibilityThreshold: 0.8 }
+        };
+
+        function init() {
+            resize();
+            window.addEventListener('resize', resize);
+            spawnDrones();
+            setBand('X');
+            animate();
+        }
+
+        function resize() {
+            width = canvas.width = canvas.parentElement.clientWidth;
+            height = canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        function spawnDrones() {
+            drones = [];
+            for(let i=0; i<5; i++) {
+                drones.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    type: ['large', 'medium', 'micro'][Math.floor(Math.random()*3)]
+                });
+            }
+        }
+
+        function setBand(b) {
+            currentBand = b;
+            document.querySelectorAll('.band-card').forEach(c => c.classList.remove('active-band'));
+            document.getElementById(`card-${b.toLowerCase()}`).classList.add('active-band');
+            analysisText.innerText = bandConfigs[b].text;
+        }
+
+        function drawRadarEnv() {
+            // Polar Grid
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            const cx = width / 2;
+            const cy = height;
+            
+            for(let i=1; i<6; i++) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, i * 100, Math.PI, 0);
+                ctx.stroke();
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            drawRadarEnv();
+
+            const config = bandConfigs[currentBand];
+            const droneType = droneSizeSelect.value;
+            const cx = width / 2;
+            const cy = height;
+
+            // Radar Scan Beam
+            scanAngle += 0.015;
+            const currentScan = (Math.sin(scanAngle) * 1.2) - Math.PI/2;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(currentScan);
+            
+            const grad = ctx.createLinearGradient(0, 0, 0, -config.range);
+            grad.addColorStop(0, config.color + '44');
+            grad.addColorStop(1, config.color + '00');
+            
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0,0);
+            ctx.arc(0, 0, config.range, -config.beamWidth/2, config.beamWidth/2);
+            ctx.fill();
+            ctx.restore();
+
+            // Draw Targets with Resolution Logic
+            drones.forEach(d => {
+                const dx = d.x - cx;
+                const dy = d.y - cy;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                const angle = Math.atan2(dy, dx);
+                
+                // Kiểm tra xem drone có nằm trong tầm quét không
+                const angleDiff = Math.abs(angle - currentScan);
+                const isScanHit = angleDiff < config.beamWidth/2 && dist < config.range;
+
+                // Logic Phát hiện (Dựa trên RCS vs Băng tần)
+                // Băng tần cao (K) dễ thấy mục tiêu nhỏ hơn nhưng tầm ngắn
+                let detectionProb = 0;
+                if (currentBand === 'S') detectionProb = d.type === 'large' ? 0.9 : (d.type === 'medium' ? 0.3 : 0.05);
+                if (currentBand === 'X') detectionProb = d.type === 'large' ? 1.0 : (d.type === 'medium' ? 0.8 : 0.4);
+                if (currentBand === 'K') detectionProb = d.type === 'large' ? 1.0 : (d.type === 'medium' ? 1.0 : 0.95);
+
+                if (isScanHit && Math.random() < detectionProb) {
+                    // Hiển thị mục tiêu dạng "Radar Blob"
+                    // Độ phân giải (Resolution cell) càng nhỏ, blob càng nét
+                    const res = config.resolution;
+                    ctx.fillStyle = config.color;
+                    ctx.beginPath();
+                    ctx.ellipse(d.x, d.y, res, res/2, angle, 0, Math.PI*2);
+                    ctx.fill();
+                    
+                    // Nhãn mục tiêu
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '9px monospace';
+                    ctx.fillText(`ID: ${d.type.toUpperCase()}`, d.x + 15, d.y);
+                } else {
+                    // Mục tiêu mờ (chưa phát hiện)
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, 2, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = init;
+        setInterval(spawnDrones, 5000); // Đổi vị trí drone sau mỗi 5 giây
+    </script>
+</body>
+</html>
