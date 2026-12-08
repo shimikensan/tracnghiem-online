@@ -594,13 +594,23 @@ export const TrainingScreen: React.FC<Props> = ({
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="px-2.5 py-1 rounded-md bg-cyan-500/15 border border-cyan-500/35 text-cyan-400 font-semibold text-xs whitespace-nowrap">
+                  <span
+                    className={`px-2.5 py-1 rounded-md border font-semibold text-xs whitespace-nowrap ${
+                      isLightTheme
+                        ? 'bg-cyan-50 border-cyan-300 text-cyan-800'
+                        : 'bg-cyan-500/15 border-cyan-500/35 text-cyan-400'
+                    }`}
+                  >
                     Bài giảng UAV - Huấn luyện đầu khóa
                   </span>
-                  <span className="hidden sm:inline text-xs font-mono text-slate-400 truncate">
+                  <span
+                    className={`hidden sm:inline text-xs font-mono truncate ${
+                      isLightTheme ? 'text-slate-600' : 'text-slate-400'
+                    }`}
+                  >
                     {currentSlide.chapter} · {currentSlide.section}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-slate-800/80 text-white font-mono font-bold text-xs tabular-nums">
+                  <span className="px-2 py-0.5 rounded bg-slate-800 text-white font-mono font-bold text-xs tabular-nums whitespace-nowrap">
                     Slide {currentSlide.id} / {SLIDE_REGISTRY.length - 1}
                   </span>
                 </div>
@@ -613,11 +623,11 @@ export const TrainingScreen: React.FC<Props> = ({
                     title="Mục lục theo chương (Phím M)"
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 border cursor-pointer transition-colors ${
                       isLightTheme
-                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                         : 'bg-slate-900 border-slate-700 hover:bg-slate-800'
                     }`}
                   >
-                    <ListTree className="w-3.5 h-3.5 text-cyan-400" />
+                    <ListTree className={`w-3.5 h-3.5 ${isLightTheme ? 'text-cyan-700' : 'text-cyan-400'}`} />
                     <span className="hidden xl:inline">Mục lục (M)</span>
                   </button>
 
@@ -630,11 +640,11 @@ export const TrainingScreen: React.FC<Props> = ({
                     title="Nhảy tới slide số (Phím G)"
                     className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 border cursor-pointer transition-colors ${
                       isLightTheme
-                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                         : 'bg-slate-900 border-slate-700 hover:bg-slate-800'
                     }`}
                   >
-                    <Hash className="w-3.5 h-3.5 text-cyan-400" />
+                    <Hash className={`w-3.5 h-3.5 ${isLightTheme ? 'text-cyan-700' : 'text-cyan-400'}`} />
                     <span className="hidden xl:inline">Tới (G)</span>
                   </button>
 
@@ -644,7 +654,9 @@ export const TrainingScreen: React.FC<Props> = ({
                     title="Bật/tắt nhãn 3D (Phím L)"
                     className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 border cursor-pointer transition-colors ${
                       showLabels
-                        ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300'
+                        ? isLightTheme
+                          ? 'bg-cyan-100 border-cyan-400 text-cyan-900'
+                          : 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300'
                         : isLightTheme
                           ? 'bg-slate-100 border-slate-300 text-slate-500'
                           : 'bg-slate-900 border-slate-700 text-slate-400'
@@ -662,13 +674,31 @@ export const TrainingScreen: React.FC<Props> = ({
                       isPanorama
                         ? 'bg-cyan-600 border-cyan-400 text-white'
                         : isLightTheme
-                          ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                          ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                           : 'bg-slate-900 border-slate-700 hover:bg-slate-800'
                     }`}
                   >
                     {isPanorama ? <PanelLeftOpen className="w-3.5 h-3.5" /> : <PanelLeftClose className="w-3.5 h-3.5" />}
                     <span className="hidden xl:inline">3D rộng (F)</span>
                   </button>
+
+                  {isPanorama && (
+                    <button
+                      type="button"
+                      onClick={() => setPanoramaTextDrawerOpen((v) => !v)}
+                      title="Mở/ẩn khung nội dung chữ khi đang ở chế độ 3D rộng"
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 border cursor-pointer transition-colors ${
+                        panoramaTextDrawerOpen
+                          ? 'bg-indigo-600 border-indigo-400 text-white'
+                          : isLightTheme
+                            ? 'bg-indigo-50 border-indigo-300 text-indigo-800 hover:bg-indigo-100'
+                            : 'bg-slate-800 border-cyan-500/40 text-cyan-300 hover:bg-slate-700'
+                      }`}
+                    >
+                      <PanelLeftOpen className="w-3.5 h-3.5" />
+                      <span>{panoramaTextDrawerOpen ? 'Ẩn chữ' : 'Mở chữ'}</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -681,7 +711,7 @@ export const TrainingScreen: React.FC<Props> = ({
                       drawMode
                         ? 'bg-red-600 border-red-400 text-white'
                         : isLightTheme
-                          ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                          ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                           : 'bg-slate-900 border-slate-700 hover:bg-slate-800'
                     }`}
                   >
@@ -712,7 +742,7 @@ export const TrainingScreen: React.FC<Props> = ({
                       laserMode
                         ? 'bg-rose-600 border-rose-400 text-white'
                         : isLightTheme
-                          ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                          ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                           : 'bg-slate-900 border-slate-700 hover:bg-slate-800'
                     }`}
                   >
@@ -726,11 +756,11 @@ export const TrainingScreen: React.FC<Props> = ({
                     title="Danh mục chữ viết tắt (Phím A)"
                     className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 border cursor-pointer transition-colors ${
                       isLightTheme
-                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                         : 'bg-slate-900 border-slate-700 hover:bg-slate-800'
                     }`}
                   >
-                    <BookText className="w-3.5 h-3.5 text-amber-400" />
+                    <BookText className={`w-3.5 h-3.5 ${isLightTheme ? 'text-amber-600' : 'text-amber-400'}`} />
                     <span className="hidden xl:inline">Thuật ngữ (A)</span>
                   </button>
 
@@ -742,7 +772,7 @@ export const TrainingScreen: React.FC<Props> = ({
                       isLecturerOpen
                         ? 'bg-amber-600 border-amber-400 text-white'
                         : isLightTheme
-                          ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                          ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                           : 'bg-slate-900 border-slate-700 hover:bg-slate-800'
                     }`}
                   >
@@ -756,11 +786,15 @@ export const TrainingScreen: React.FC<Props> = ({
                     title={`Chế độ nhẹ 3D (FPS hiện tại: ${currentFps})`}
                     className={`px-2 py-1.5 rounded-lg text-xs font-mono flex items-center gap-1 border cursor-pointer transition-colors ${
                       isLiteMode
-                        ? 'bg-emerald-600/25 border-emerald-500/60 text-emerald-300'
+                        ? isLightTheme
+                          ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
+                          : 'bg-emerald-600/25 border-emerald-500/60 text-emerald-300'
                         : currentFps < 40
-                          ? 'bg-amber-600/25 border-amber-500/60 text-amber-300'
+                          ? isLightTheme
+                            ? 'bg-amber-100 border-amber-400 text-amber-800'
+                            : 'bg-amber-600/25 border-amber-500/60 text-amber-300'
                           : isLightTheme
-                            ? 'bg-slate-100 border-slate-300'
+                            ? 'bg-slate-100 border-slate-300 text-slate-700'
                             : 'bg-slate-900 border-slate-700 text-slate-300'
                     }`}
                   >
@@ -774,7 +808,7 @@ export const TrainingScreen: React.FC<Props> = ({
                     title="Chuyển giao diện Sáng / Tối"
                     className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
                       isLightTheme
-                        ? 'bg-slate-100 border-slate-300 text-amber-600'
+                        ? 'bg-slate-100 border-slate-300 text-amber-600 hover:bg-slate-200'
                         : 'bg-slate-900 border-slate-700 text-slate-300 hover:text-white'
                     }`}
                   >
@@ -787,7 +821,7 @@ export const TrainingScreen: React.FC<Props> = ({
                     title="In ghi chú giảng viên (A4)"
                     className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
                       isLightTheme
-                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                         : 'bg-slate-900 border-slate-700 hover:bg-slate-800 text-slate-300'
                     }`}
                   >
@@ -800,7 +834,7 @@ export const TrainingScreen: React.FC<Props> = ({
                     title="Tạm tắt màn hình chiếu (Phím B)"
                     className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
                       isLightTheme
-                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                         : 'bg-slate-900 border-slate-700 hover:bg-slate-800 text-slate-300'
                     }`}
                   >
@@ -813,7 +847,7 @@ export const TrainingScreen: React.FC<Props> = ({
                     title="Toàn màn hình trình chiếu"
                     className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
                       isLightTheme
-                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200'
+                        ? 'bg-slate-100 border-slate-300 hover:bg-slate-200 text-slate-800'
                         : 'bg-slate-900 border-slate-700 hover:bg-slate-800 text-slate-300'
                     }`}
                   >
@@ -864,7 +898,7 @@ export const TrainingScreen: React.FC<Props> = ({
                     onTouchEnd={handleTouchEnd}
                     className={`${
                       isPanorama
-                        ? 'absolute left-3 top-3 bottom-3 z-20 w-[92%] sm:w-[420px] rounded-xl shadow-2xl border'
+                        ? 'absolute left-3 top-3 bottom-3 z-30 w-[92%] sm:w-[420px] rounded-xl shadow-2xl border backdrop-blur-md'
                         : 'w-full lg:w-[38%] shrink-0 border-b lg:border-b-0 lg:border-r'
                     } flex flex-col justify-between p-4 sm:p-6 overflow-y-auto ${
                       isLightTheme
@@ -875,7 +909,11 @@ export const TrainingScreen: React.FC<Props> = ({
                     <div>
                       {/* Section Pill + Panorama close */}
                       <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <span className="text-xs font-mono font-semibold uppercase tracking-wider text-cyan-400">
+                        <span
+                          className={`text-xs font-mono font-semibold uppercase tracking-wider ${
+                            isLightTheme ? 'text-cyan-700' : 'text-cyan-400'
+                          }`}
+                        >
                           {currentSlide.chapter} · {currentSlide.section}
                         </span>
                         {isPanorama && (
@@ -910,7 +948,13 @@ export const TrainingScreen: React.FC<Props> = ({
 
                       {/* Step Label Chip if defined */}
                       {currentSlide.stepLabels && currentSlide.stepLabels[step] && (
-                        <div className="mb-3 inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/35 text-xs font-semibold text-cyan-300">
+                        <div
+                          className={`mb-3 inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-xs font-semibold ${
+                            isLightTheme
+                              ? 'bg-cyan-50 border-cyan-300 text-cyan-800'
+                              : 'bg-cyan-500/15 border-cyan-500/35 text-cyan-300'
+                          }`}
+                        >
                           <Sparkles className="w-3.5 h-3.5" />
                           <span>
                             Bước {step + 1}/{currentSlide.stepsCount}: {currentSlide.stepLabels[step]}
@@ -927,7 +971,7 @@ export const TrainingScreen: React.FC<Props> = ({
                               isLightTheme ? 'text-slate-800' : 'text-slate-100'
                             }`}
                           >
-                            <span className="w-2 h-2 rounded-full bg-cyan-400 mt-2.5 shrink-0" />
+                            <span className="w-2 h-2 rounded-full bg-cyan-500 mt-2.5 shrink-0" />
                             <span>{bullet}</span>
                           </li>
                         ))}
@@ -938,7 +982,9 @@ export const TrainingScreen: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={handleStepForward}
-                            className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                            className={`text-xs font-semibold cursor-pointer ${
+                              isLightTheme ? 'text-cyan-700 hover:text-cyan-900' : 'text-cyan-400 hover:text-cyan-300'
+                            }`}
                           >
                             + Nhấn Space hoặc mũi tên phải để hiện tiếp ({visibleBulletsCount}/
                             {currentSlide.bullets.length})
@@ -946,7 +992,9 @@ export const TrainingScreen: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => setRevealAllText(true)}
-                            className="text-xs text-slate-400 hover:text-slate-200 underline cursor-pointer"
+                            className={`text-xs underline cursor-pointer ${
+                              isLightTheme ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-slate-200'
+                            }`}
                           >
                             Hiện hết
                           </button>
@@ -988,10 +1036,17 @@ export const TrainingScreen: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => setPanoramaTextDrawerOpen(true)}
-                      className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-lg bg-slate-950/90 border border-cyan-500/40 text-xs font-semibold text-cyan-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
+                      title="Mở khung nội dung chữ"
+                      className={`absolute left-0 top-1/2 -translate-y-1/2 z-20 px-2 py-3 rounded-r-xl border border-l-0 shadow-lg text-xs font-semibold flex flex-col items-center gap-1 cursor-pointer transition-colors ${
+                        isLightTheme
+                          ? 'bg-white/95 border-slate-300 text-cyan-800 hover:bg-cyan-50'
+                          : 'bg-slate-950/90 border-cyan-500/45 text-cyan-300 hover:text-white hover:bg-slate-900'
+                      }`}
                     >
-                      <PanelLeftOpen className="w-3.5 h-3.5" />
-                      <span>Mở nội dung chữ</span>
+                      <PanelLeftOpen className="w-4 h-4" />
+                      <span className="[writing-mode:vertical-rl] rotate-180 tracking-wide">
+                        Nội dung chữ
+                      </span>
                     </button>
                   )}
 

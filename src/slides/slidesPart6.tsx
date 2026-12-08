@@ -808,8 +808,12 @@ const Slide39Scene: React.FC<SlideSceneProps> = (props) => {
         }
         aheadGeo.setAttribute('position', new THREE.BufferAttribute(aArr, 3));
         const aheadCloud = new THREE.Points(aheadGeo, new THREE.PointsMaterial({ color: HUD_COLORS.amber, size: 0.1 }));
-        aheadCloud.add(createCSS2DLabel('Màn bi vonfram đạn AHEAD (30–35 mm)', 'red', [2.8, 4.8, 5.2], props.isLightTheme));
         scene.add(aheadCloud);
+
+        const aheadLabelAnchor = new THREE.Group();
+        aheadLabelAnchor.position.set(2.8, 4.9, 5.2);
+        aheadLabelAnchor.add(createCSS2DLabel('Màn bi vonfram đạn AHEAD (30–35 mm)', 'red', [0, 0, 0], props.isLightTheme));
+        scene.add(aheadLabelAnchor);
 
         return {
           onStepChange: (s) => {
@@ -826,6 +830,7 @@ const Slide39Scene: React.FC<SlideSceneProps> = (props) => {
             multiRifle.visible = tab === 'shotgun';
             shotCone.visible = tab === 'shotgun';
             aheadCloud.visible = tab === 'ahead';
+            aheadLabelAnchor.visible = tab === 'ahead';
 
             animateQuadRotors(targetUav, delta, hit ? 0 : 22);
             animateQuadRotors(kami, delta, 28);
@@ -843,14 +848,14 @@ const Slide39Scene: React.FC<SlideSceneProps> = (props) => {
         };
       }}
     >
-      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-        <button type="button" onClick={() => setKinTab('kamikaze')} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${kinTab === 'kamikaze' ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-slate-950/90 text-slate-300 border-slate-700'}`}>
+      <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap gap-1.5">
+        <button type="button" onClick={() => setKinTab('kamikaze')} className={`pointer-events-auto px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${kinTab === 'kamikaze' ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-slate-950/90 text-slate-300 border-slate-700'}`}>
           1. Drone cảm tử đánh chặn
         </button>
-        <button type="button" onClick={() => setKinTab('shotgun')} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${kinTab === 'shotgun' ? 'bg-amber-600 text-white border-amber-400' : 'bg-slate-950/90 text-slate-300 border-slate-700'}`}>
+        <button type="button" onClick={() => setKinTab('shotgun')} className={`pointer-events-auto px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${kinTab === 'shotgun' ? 'bg-amber-600 text-white border-amber-400' : 'bg-slate-950/90 text-slate-300 border-slate-700'}`}>
           2. Đạn ghém &lt;100 m / Tổ hợp liên kết
         </button>
-        <button type="button" onClick={() => setKinTab('ahead')} className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${kinTab === 'ahead' ? 'bg-red-600 text-white border-red-400' : 'bg-slate-950/90 text-slate-300 border-slate-700'}`}>
+        <button type="button" onClick={() => setKinTab('ahead')} className={`pointer-events-auto px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${kinTab === 'ahead' ? 'bg-red-600 text-white border-red-400' : 'bg-slate-950/90 text-slate-300 border-slate-700'}`}>
           3. Pháo đạn thông minh AHEAD (30–35 mm)
         </button>
       </div>
