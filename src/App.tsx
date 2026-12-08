@@ -34,10 +34,23 @@ import { AdminPasswordModal } from './components/AdminPasswordModal';
 import { FirebaseConfigModal } from './components/FirebaseConfigModal';
 import { HistoryModal } from './components/HistoryModal';
 import { ChatbotModal } from './components/ChatbotModal';
+import { LecturerSyncView } from './components/lecture/LecturerSyncView';
 import { isAdminAuthenticated, logoutAdmin } from './services/auth';
 import { Plane, LayoutDashboard, Bot } from 'lucide-react';
 
 export default function App() {
+  const isLecturerPopup =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('lecturer') === '1';
+
+  if (isLecturerPopup) {
+    return <LecturerSyncView />;
+  }
+
+  return <MainApp />;
+}
+
+function MainApp() {
   // Trạng thái luồng màn hình: 'welcome' -> 'mode-select' -> 'training' | 'quiz' -> 'result' | 'admin'
   const [screen, setScreen] = useState<'welcome' | 'mode-select' | 'training' | 'quiz' | 'result' | 'admin'>('welcome');
 
