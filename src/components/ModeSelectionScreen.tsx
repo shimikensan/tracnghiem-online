@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { gsap } from 'gsap';
 import { UserCandidate } from '../types/quiz';
 import { EXAM_DURATION_MINUTES } from '../data/uavQuestions';
 import {
@@ -31,10 +32,24 @@ export const ModeSelectionScreen: React.FC<Props> = ({
   onSelectExam,
   onBackToLogin,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.tactical-mode-card',
+        { opacity: 0, y: 30, scale: 0.98 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.75, stagger: 0.12, ease: 'power2.out' }
+      );
+    }, containerRef);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 sm:py-12 animate-fade-in">
+    <div ref={containerRef} className="max-w-5xl mx-auto px-4 py-8 sm:py-12 relative z-10">
       {/* Learner Identity Bar */}
-      <div className="mb-8 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mb-8 bg-slate-900/85 backdrop-blur-md border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl tactical-mode-card">
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shrink-0">
             <User className="w-5 h-5" />
@@ -64,19 +79,19 @@ export const ModeSelectionScreen: React.FC<Props> = ({
       </div>
 
       {/* Heading */}
-      <div className="text-center mb-8 sm:mb-10">
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance max-w-2xl mx-auto">
+      <div className="text-center mb-8 sm:mb-10 tactical-mode-card">
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance max-w-2xl mx-auto drop-shadow-md">
           Lựa Chọn Nội Dung Tham Gia
         </h2>
-        <p className="mt-2 text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
-          Chọn <strong className="text-slate-200">(1) Đào tạo</strong> để học chuyên đề và ôn luyện câu hỏi có giải thích, hoặc chọn <strong className="text-slate-200">(2) Kiểm tra</strong> để làm bài sát hạch chính thức.
+        <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl mx-auto">
+          Chọn <strong className="text-slate-100">(1) Đào tạo</strong> để học chuyên đề và ôn luyện câu hỏi có giải thích, hoặc chọn <strong className="text-slate-100">(2) Kiểm tra</strong> để làm bài sát hạch chính thức.
         </p>
       </div>
 
       {/* Two Content Mode Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {/* (1) Đào tạo */}
-        <div className="bg-slate-900/90 border border-slate-800 hover:border-sky-500/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-colors">
+        <div className="bg-slate-900/85 backdrop-blur-md border border-slate-800/90 hover:border-sky-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
             <div className="flex items-center justify-between mb-5">
               <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400">
@@ -90,7 +105,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
             <h3 className="text-xl font-bold text-white mb-2">
               (1) Đào tạo
             </h3>
-            <p className="text-sm text-slate-400 leading-relaxed mb-6">
+            <p className="text-sm text-slate-300 leading-relaxed mb-6">
               Nghiên cứu giáo trình chuyên đề về cấu tạo, nguyên lý vận hành UAV, các giải pháp phát hiện và đối phó với UAV, kết hợp ôn luyện câu hỏi trắc nghiệm không tính giờ.
             </p>
 
@@ -121,7 +136,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
           <button
             type="button"
             onClick={onSelectTraining}
-            className="w-full py-3.5 px-5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full py-3.5 px-5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-sky-600/20"
           >
             <span>Vào nội dung Đào tạo</span>
             <ChevronRight className="w-4 h-4" />
@@ -129,7 +144,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
         </div>
 
         {/* (2) Kiểm tra */}
-        <div className="bg-slate-900/90 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-colors">
+        <div className="bg-slate-900/85 backdrop-blur-md border border-slate-800/90 hover:border-indigo-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
             <div className="flex items-center justify-between mb-5">
               <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400">

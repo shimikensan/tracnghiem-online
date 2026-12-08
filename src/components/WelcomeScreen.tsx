@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { gsap } from 'gsap';
 import { UserCandidate } from '../types/quiz';
 import { EXAM_DURATION_MINUTES, UAV_QUESTIONS } from '../data/uavQuestions';
 import { 
@@ -94,25 +95,39 @@ export const WelcomeScreen: React.FC<Props> = ({
     });
   };
 
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.tactical-anim-card',
+        { opacity: 0, y: 28, scale: 0.98 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.75, stagger: 0.14, ease: 'power2.out' }
+      );
+    }, containerRef);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 sm:py-12 animate-fade-in">
+    <div ref={containerRef} className="max-w-4xl mx-auto px-4 py-8 sm:py-12 relative z-10">
       {/* Hero Banner */}
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold mb-4 tracking-wide uppercase">
+      <div className="text-center mb-8 tactical-anim-card">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold mb-4 tracking-wide uppercase backdrop-blur-md">
           <Plane className="w-3.5 h-3.5 text-indigo-400" />
           PHÒNG KỸ THUẬT BẢO VỆ - BỘ TƯ LỆNH CẢNH VỆ
         </div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance max-w-3xl mx-auto leading-snug">
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance max-w-3xl mx-auto leading-snug drop-shadow-md">
           Hệ thống đào tạo và kiểm tra kiến thức về phương tiện bay không người lái (UAV) và giải pháp đối phó với UAV
         </h2>
-        <p className="mt-2.5 text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
+        <p className="mt-2.5 text-sm sm:text-base text-slate-300 max-w-2xl mx-auto">
           Vui lòng khai báo đầy đủ 4 thông tin đăng nhập bắt buộc dưới đây để lựa chọn nội dung Đào tạo hoặc Kiểm tra kiến thức
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Registration Form Card */}
-        <div className="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        <div className="lg:col-span-7 bg-slate-900/85 backdrop-blur-md border border-slate-800/90 hover:border-sky-500/40 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden tactical-anim-card transition-colors">
           <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="mb-6 pb-4 border-b border-slate-800">
@@ -372,11 +387,11 @@ export const WelcomeScreen: React.FC<Props> = ({
         </div>
 
         {/* Exam Rules & Specifications Card */}
-        <div className="lg:col-span-5 space-y-5">
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div className="lg:col-span-5 space-y-5 tactical-anim-card">
+          <div className="bg-slate-900/85 backdrop-blur-md border border-slate-800/90 hover:border-amber-500/40 rounded-2xl p-6 shadow-xl transition-colors">
             <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-400" />
-              Quy Chế & Thông Tin Đề Thi
+              Quy Chế &amp; Thông Tin Đề Thi
             </h4>
 
             <div className="space-y-3.5 text-xs text-slate-300">

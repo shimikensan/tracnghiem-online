@@ -36,6 +36,7 @@ import { HistoryModal } from './components/HistoryModal';
 import { ChatbotModal } from './components/ChatbotModal';
 import { LecturerSyncView } from './components/lecture/LecturerSyncView';
 import { isAdminAuthenticated, logoutAdmin } from './services/auth';
+import { TacticalEWBackground } from './components/TacticalEWBackground';
 import { Plane, LayoutDashboard, Bot } from 'lucide-react';
 
 export default function App() {
@@ -194,7 +195,11 @@ function MainApp() {
       />
 
       {/* Main Body Theo Trạng Thái Screen */}
-      <main className="flex-1">
+      <main className="flex-1 relative">
+        {(screen === 'welcome' || screen === 'mode-select') && (
+          <TacticalEWBackground mode={screen === 'mode-select' ? 'mode-select' : 'welcome'} />
+        )}
+
         {screen === 'admin' && (
           <AdminDashboard
             onBackToExam={() => {
