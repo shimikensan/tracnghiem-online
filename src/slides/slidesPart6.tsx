@@ -669,7 +669,7 @@ const Slide38Scene: React.FC<SlideSceneProps> = (props) => {
           new THREE.MeshBasicMaterial({ color: HUD_COLORS.amber, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
         );
         hpmCone.position.set(2.0, 4.0, 3.8);
-        hpmCone.rotation.x = Math.PI / 2;
+        hpmCone.rotation.x = (Math.PI / 2) + Math.PI;
         scene.add(hpmCone);
 
         let uiTick = 0;
