@@ -789,12 +789,19 @@ const Slide39Scene: React.FC<SlideSceneProps> = (props) => {
         multiRifle.add(createCSS2DLabel('Minh họa tổ hợp súng liên kết đồng hướng', 'green', [0, 1.0, 0], props.isLightTheme));
         scene.add(multiRifle);
 
+        // Nón tán xạ hỏa lực đạn ghém màu đỏ: đảo ngược hướng 180° với đầu nhọn xuất phát từ nòng tổ hợp súng và tỏa rộng về phía mục tiêu UAV
+        const gunMuzzlePos = new THREE.Vector3(-1.45, 4.0, 1.15);
+        const droneTargetPos = new THREE.Vector3(1.8, 3.4, 4.4);
+        const coneDir = new THREE.Vector3().subVectors(droneTargetPos, gunMuzzlePos);
+        const coneDist = coneDir.length();
+        const coneMid = new THREE.Vector3().addVectors(gunMuzzlePos, droneTargetPos).multiplyScalar(0.5);
+
         const shotCone = new THREE.Mesh(
-          new THREE.ConeGeometry(1.4, 4.8, 16, 1, true),
+          new THREE.ConeGeometry(1.4, coneDist, 16, 1, true),
           new THREE.MeshBasicMaterial({ color: HUD_COLORS.red, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
         );
-        shotCone.position.set(0.5, 3.5, 2.8);
-        shotCone.rotation.x = Math.PI / 2;
+        shotCone.position.copy(coneMid);
+        shotCone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), coneDir.clone().normalize());
         scene.add(shotCone);
 
         // Tab 3: AHEAD 30-35mm tungsten pellet screen
