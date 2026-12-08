@@ -1,12 +1,12 @@
 import React from 'react';
 import { UserCandidate } from '../types/quiz';
 import { isFirebaseConfigured } from '../services/firebase';
-import { ShieldCheck, Database, Award, User, LayoutDashboard, Bot, Plane } from 'lucide-react';
+import { ShieldCheck, Database, Award, User, Bot, Plane } from 'lucide-react';
 
 interface Props {
   candidate: UserCandidate | null;
   isAdminActive: boolean;
-  onToggleAdmin: () => void;
+  onToggleAdmin?: () => void;
   onOpenFirebaseModal: () => void;
   onOpenHistoryModal: () => void;
   onOpenChatbot: () => void;
@@ -15,7 +15,6 @@ interface Props {
 export const Header: React.FC<Props> = ({
   candidate,
   isAdminActive,
-  onToggleAdmin,
   onOpenFirebaseModal,
   onOpenHistoryModal,
   onOpenChatbot
@@ -75,19 +74,6 @@ export const Header: React.FC<Props> = ({
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse hidden sm:inline-block shrink-0" />
           </button>
 
-          {/* Admin Management button */}
-          <button
-            onClick={onToggleAdmin}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition shadow-sm whitespace-nowrap shrink-0 cursor-pointer ${
-              isAdminActive
-                ? 'bg-indigo-600 border-indigo-400 text-white shadow-indigo-600/30'
-                : 'text-indigo-300 hover:text-white bg-indigo-950/50 hover:bg-indigo-900/60 border-indigo-700/60'
-            }`}
-            title="Trang quản lý câu hỏi & kết quả"
-          >
-            <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
-            <span>{isAdminActive ? 'Thoát Quản Trị' : 'Quản Lý'}</span>
-          </button>
 
           {/* History button */}
           <button

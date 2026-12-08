@@ -83,33 +83,19 @@ export const ModeSelectionScreen: React.FC<Props> = ({
         </button>
       </div>
 
-      {/* Heading */}
-      <div className="text-center mb-8 sm:mb-10 tactical-mode-card">
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance max-w-2xl mx-auto drop-shadow-md">
-          Lựa Chọn Nội Dung Tham Gia
-        </h2>
-        <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-3xl mx-auto">
-          Chọn <strong className="text-slate-100">(1) Đào tạo</strong> để học chuyên đề, <strong className="text-slate-100">(2) Kiểm tra</strong> để làm bài sát hạch, hoặc <strong className="text-emerald-300">(3) Mô phỏng tác chiến UAV</strong> để thực hành bố trí đội hình C-UAS trên bản đồ số.
-        </p>
-      </div>
-
       {/* Three Content Mode Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         {/* (1) Đào tạo */}
         <div className="bg-[#091224]/78 border border-cyan-500/25 hover:border-sky-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
-            <div className="flex items-center justify-between mb-5">
-              <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shrink-0">
                 <BookOpen className="w-6 h-6" />
               </div>
-              <span className="text-xs font-mono font-semibold text-sky-400 tracking-wide">
-                01. Nội dung
-              </span>
+              <h3 className="text-lg sm:text-xl font-bold text-sky-300 text-right leading-snug">
+                (1) Đào tạo
+              </h3>
             </div>
-
-            <h3 className="text-xl font-bold text-white mb-2">
-              (1) Đào tạo
-            </h3>
             <p className="text-sm text-slate-300 leading-relaxed mb-6">
               Nghiên cứu giáo trình chuyên đề về cấu tạo, nguyên lý vận hành UAV, các giải pháp phát hiện và đối phó với UAV, kết hợp ôn luyện câu hỏi trắc nghiệm không tính giờ.
             </p>
@@ -151,18 +137,14 @@ export const ModeSelectionScreen: React.FC<Props> = ({
         {/* (2) Kiểm tra */}
         <div className="bg-[#091224]/78 border border-indigo-500/25 hover:border-indigo-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
-            <div className="flex items-center justify-between mb-5">
-              <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400 shrink-0">
                 <ClipboardCheck className="w-6 h-6" />
               </div>
-              <span className="text-xs font-mono font-semibold text-indigo-400 tracking-wide">
-                02. Nội dung
-              </span>
+              <h3 className="text-lg sm:text-xl font-bold text-indigo-300 text-right leading-snug">
+                (2) Kiểm tra
+              </h3>
             </div>
-
-            <h3 className="text-xl font-bold text-white mb-2">
-              (2) Kiểm tra
-            </h3>
             <p className="text-sm text-slate-400 leading-relaxed mb-6">
               Thực hiện bài kiểm tra trắc nghiệm đánh giá năng lực chính thức. Hệ thống chọn ngẫu nhiên bộ đề từ ngân hàng câu hỏi, chấm điểm tức thì và lưu kết quả vào cơ sở dữ liệu.
             </p>
@@ -196,18 +178,14 @@ export const ModeSelectionScreen: React.FC<Props> = ({
         {/* (3) Mô phỏng tác chiến UAV */}
         <div className="bg-[#091224]/78 border border-emerald-500/25 hover:border-emerald-400/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
-            <div className="flex items-center justify-between mb-5">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
                 <Crosshair className="w-6 h-6" />
               </div>
-              <span className="text-xs font-mono font-semibold text-emerald-400 tracking-wide">
-                03. Nội dung
-              </span>
+              <h3 className="text-lg sm:text-xl font-bold text-emerald-300 text-right leading-snug">
+                (3) Mô phỏng tác chiến UAV
+              </h3>
             </div>
-
-            <h3 className="text-xl font-bold text-white mb-2">
-              (3) Mô phỏng tác chiến UAV
-            </h3>
             <p className="text-sm text-slate-300 leading-relaxed mb-6">
               Phần mềm sa bàn bản đồ số mô phỏng phương án bố trí lực lượng phát hiện, gây nhiễu chế áp điện tử và giả lập bầy đàn UAV xâm nhập mục tiêu bảo vệ theo thời gian thực.
             </p>
