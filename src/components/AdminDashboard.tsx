@@ -9,6 +9,8 @@ import {
   syncDefaultQuestionsToFirestore,
   getExamResultsHistory,
   deleteExamResultFromFirestore,
+  deleteMultipleExamResultsFromFirestore,
+  deleteAllExamResultsFromFirestore,
   isFirebaseConfigured
 } from '../services/firebase';
 import { logoutAdmin, setAdminPassword, resetAdminPassword, getAdminPassword } from '../services/auth';
@@ -42,7 +44,8 @@ import {
   Lock,
   KeyRound,
   LogOut,
-  Sparkles
+  Sparkles,
+  CheckSquare
 } from 'lucide-react';
 
 interface Props {
@@ -82,6 +85,7 @@ export const AdminDashboard: React.FC<Props> = ({ onBackToExam, onOpenFirebaseCo
   const [filterPosition, setFilterPosition] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'pass' | 'fail'>('all');
   const [selectedResultDetail, setSelectedResultDetail] = useState<ExamResultRecord | null>(null);
+  const [selectedResultIds, setSelectedResultIds] = useState<string[]>([]);
 
   // Notifications
   const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -332,6 +336,52 @@ export const AdminDashboard: React.FC<Props> = ({ onBackToExam, onOpenFirebaseCo
     } catch (e: any) {
       showToast('Lỗi khi xóa kết quả: ' + e.message, 'error');
     }
+  };
+
+  const handleBatchDeleteResults = async () => {
+    if (selectedResultIds.length === 0) return;
+    if (!confirm(`Bạn có chắc chắn muốn xóa ${selectedResultIds.length} bản ghi kết quả đã chọn khỏi database?`)) return;
+    try {
+      await deleteMultipleExamResultsFromFirestore(selectedResultIds);
+      showToast(`Đã xóa thành công ${selectedResultIds.length} bản ghi kết quả`, 'success');
+      setSelectedResultIds([]);
+      loadResults();
+    } catch (e: any) {
+      showToast('Lỗi khi xóa hàng loạt: ' + e.message, 'error');
+    }
+  };
+
+  const handleDeleteAllResults = async () => {
+    if (results.length === 0) {
+      showToast('Không có kết quả nào trong database để xóa', 'info');
+      return;
+    }
+    if (!confirm(`CẢNH BÁO LÀM SẠCH DATABASE:\nBạn có chắc chắn muốn xóa vĩnh viễn TOÀN BỘ ${results.length} kết quả thi trong cơ sở dữ liệu không?\nHành động này sẽ làm sạch database và không thể hoàn tác!`)) {
+      return;
+    }
+    try {
+      await deleteAllExamResultsFromFirestore();
+      showToast('Đã làm sạch toàn bộ kết quả bài thi trong database thành công', 'success');
+      setSelectedResultIds([]);
+      loadResults();
+    } catch (e: any) {
+      showToast('Lỗi khi làm sạch database: ' + e.message, 'error');
+    }
+  };
+
+  const handleSelectAllResults = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.checked) {
+      const allIds = filteredResults.map(r => r.id).filter(Boolean) as string[];
+      setSelectedResultIds(allIds);
+    } else {
+      setSelectedResultIds([]);
+    }
+  };
+
+  const handleToggleResultSelection = (id: string) => {
+    setSelectedResultIds(prev =>
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
   };
 
   // Handle Export Results CSV
@@ -893,10 +943,36 @@ export const AdminDashboard: React.FC<Props> = ({ onBackToExam, onOpenFirebaseCo
             </div>
 
             {/* Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
+                type="button"
+                onClick={() => {
+                  const allIds = filteredResults.map(r => r.id).filter(Boolean) as string[];
+                  if (allIds.length > 0 && allIds.every(id => selectedResultIds.includes(id))) {
+                    setSelectedResultIds([]);
+                  } else {
+                    setSelectedResultIds(allIds);
+                  }
+                }}
+                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                  filteredResults.length > 0 && filteredResults.every(r => r.id && selectedResultIds.includes(r.id))
+                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
+                    : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
+                }`}
+                title="Chọn tất cả kết quả đang hiển thị"
+              >
+                <CheckSquare className="w-3.5 h-3.5 text-indigo-400" />
+                <span>
+                  {filteredResults.length > 0 && filteredResults.every(r => r.id && selectedResultIds.includes(r.id))
+                    ? `Bỏ chọn tất cả (${filteredResults.length})`
+                    : `Chọn tất cả (${filteredResults.length})`}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 onClick={loadResults}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition"
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition cursor-pointer"
                 title="Tải lại từ Firestore"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${resultsLoading ? 'animate-spin' : ''}`} />
@@ -904,12 +980,25 @@ export const AdminDashboard: React.FC<Props> = ({ onBackToExam, onOpenFirebaseCo
               </button>
 
               <button
+                type="button"
                 onClick={handleExportResultsCSV}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-emerald-700/20 transition"
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-emerald-700/20 transition cursor-pointer"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 <span>Xuất CSV / Excel</span>
               </button>
+
+              {results.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleDeleteAllResults}
+                  className="px-3.5 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-800/80 text-rose-300 hover:text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+                  title="Xóa vĩnh viễn toàn bộ kết quả thi để làm sạch database"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                  <span>Làm sạch CSDL</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -926,28 +1015,88 @@ export const AdminDashboard: React.FC<Props> = ({ onBackToExam, onOpenFirebaseCo
               <p className="text-xs mt-1">Khi các cán bộ nộp bài thi, kết quả sẽ tự động lưu vào đây.</p>
             </div>
           ) : (
-            <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-900/80 shadow-xl">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-300">
-                  <thead className="bg-slate-800/90 text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-800">
-                    <tr>
-                      <th className="px-3 sm:px-4 py-3.5">Họ và Tên</th>
-                      <th className="hidden md:table-cell px-4 py-3.5">Cấp hàm</th>
-                      <th className="hidden md:table-cell px-4 py-3.5">Chức vụ</th>
-                      <th className="px-3 sm:px-4 py-3.5">Đơn vị</th>
-                      <th className="px-3 sm:px-4 py-3.5 text-center">Điểm số</th>
-                      <th className="hidden md:table-cell px-4 py-3.5 text-center">Đúng/Tổng</th>
-                      <th className="hidden lg:table-cell px-4 py-3.5 text-center">Thời gian</th>
-                      <th className="hidden lg:table-cell px-4 py-3.5 text-center">Đánh giá</th>
-                      <th className="hidden sm:table-cell px-4 py-3.5 text-right">Ngày nộp</th>
-                      <th className="px-2 sm:px-4 py-3.5 text-center">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/60">
-                    {filteredResults.map((r, idx) => {
-                      const isPass = (r.score ?? 0) >= 7;
-                      return (
-                        <tr key={r.id || idx} className="hover:bg-slate-800/40 transition">
+            <div className="space-y-3">
+              {/* Batch Actions Bar for Results */}
+              {selectedResultIds.length > 0 && (
+                <div className="p-3 bg-rose-950/40 border border-rose-500/40 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <span className="font-semibold text-rose-200">
+                    Đã chọn <strong className="text-white font-mono">{selectedResultIds.length}</strong> / {filteredResults.length} bản ghi kết quả
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allIds = filteredResults.map(r => r.id).filter(Boolean) as string[];
+                        setSelectedResultIds(allIds);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer font-medium"
+                    >
+                      Chọn toàn bộ ({filteredResults.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedResultIds([])}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white cursor-pointer font-medium"
+                    >
+                      Bỏ chọn
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleBatchDeleteResults}
+                      className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold flex items-center gap-1.5 shadow-md cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Xóa {selectedResultIds.length} bản ghi đã chọn</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-900/80 shadow-xl">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs text-slate-300">
+                    <thead className="bg-slate-800/90 text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-800">
+                      <tr>
+                        <th className="w-10 px-3 py-3.5 text-center">
+                          <input
+                            type="checkbox"
+                            checked={
+                              filteredResults.length > 0 &&
+                              filteredResults.every((r) => r.id && selectedResultIds.includes(r.id))
+                            }
+                            onChange={handleSelectAllResults}
+                            className="rounded border-slate-700 bg-slate-950 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
+                            title="Chọn tất cả bản ghi hiển thị"
+                          />
+                        </th>
+                        <th className="px-3 sm:px-4 py-3.5">Họ và Tên</th>
+                        <th className="hidden md:table-cell px-4 py-3.5">Cấp hàm</th>
+                        <th className="hidden md:table-cell px-4 py-3.5">Chức vụ</th>
+                        <th className="px-3 sm:px-4 py-3.5">Đơn vị</th>
+                        <th className="px-3 sm:px-4 py-3.5 text-center">Điểm số</th>
+                        <th className="hidden md:table-cell px-4 py-3.5 text-center">Đúng/Tổng</th>
+                        <th className="hidden lg:table-cell px-4 py-3.5 text-center">Thời gian</th>
+                        <th className="hidden lg:table-cell px-4 py-3.5 text-center">Đánh giá</th>
+                        <th className="hidden sm:table-cell px-4 py-3.5 text-right">Ngày nộp</th>
+                        <th className="px-2 sm:px-4 py-3.5 text-center">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {filteredResults.map((r, idx) => {
+                        const isPass = (r.score ?? 0) >= 7;
+                        const isSelected = Boolean(r.id && selectedResultIds.includes(r.id));
+                        return (
+                          <tr key={r.id || idx} className={`hover:bg-slate-800/40 transition ${isSelected ? 'bg-indigo-950/25' : ''}`}>
+                          <td className="w-10 px-3 py-3.5 text-center">
+                            {r.id && (
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => handleToggleResultSelection(r.id!)}
+                                className="rounded border-slate-700 bg-slate-950 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
+                              />
+                            )}
+                          </td>
                           <td className="px-3 sm:px-4 py-3.5 font-bold text-white">
                             <div className="flex items-center gap-2">
                               <div className={`w-2 h-2 rounded-full shrink-0 ${isPass ? 'bg-emerald-400' : 'bg-rose-400'}`} />
@@ -1012,6 +1161,7 @@ export const AdminDashboard: React.FC<Props> = ({ onBackToExam, onOpenFirebaseCo
                   </tbody>
                 </table>
               </div>
+            </div>
             </div>
           )}
         </div>

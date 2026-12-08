@@ -554,6 +554,61 @@ export async function deleteExamResultFromFirestore(docId: string): Promise<bool
 }
 
 /**
+ * Xóa danh sách nhiều kết quả khỏi Firestore bằng batch write
+ */
+export async function deleteMultipleExamResultsFromFirestore(docIds: string[]): Promise<boolean> {
+  const db = getFirebaseDb();
+  if (db && docIds.length > 0) {
+    try {
+      for (let i = 0; i < docIds.length; i += 400) {
+        const chunk = docIds.slice(i, i + 400);
+        const batch = writeBatch(db);
+        for (const id of chunk) {
+          if (!id.startsWith('local_')) {
+            batch.delete(doc(db, 'exam_results', id));
+          }
+        }
+        await batch.commit();
+      }
+    } catch (e) {
+      console.error('Lỗi xóa batch kết quả Firestore:', e);
+      for (const id of docIds) {
+        await deleteExamResultFromFirestore(id);
+      }
+    }
+  }
+  for (const id of docIds) {
+    deleteResultFromLocalStorage(id);
+  }
+  return true;
+}
+
+/**
+ * Xóa toàn bộ kết quả bài thi để làm sạch cơ sở dữ liệu
+ */
+export async function deleteAllExamResultsFromFirestore(): Promise<boolean> {
+  const db = getFirebaseDb();
+  if (db) {
+    try {
+      const snapshot = await getDocs(collection(db, 'exam_results'));
+      const docs = snapshot.docs;
+      for (let i = 0; i < docs.length; i += 400) {
+        const chunk = docs.slice(i, i + 400);
+        const batch = writeBatch(db);
+        chunk.forEach(docSnap => {
+          batch.delete(docSnap.ref);
+        });
+        await batch.commit();
+      }
+    } catch (e) {
+      console.error('Lỗi xóa toàn bộ kết quả Firestore:', e);
+    }
+  }
+  await clearAllLocalResults();
+  return true;
+}
+
+/**
  * Xóa toàn bộ kết quả khỏi bộ nhớ cục bộ
  */
 export async function clearAllLocalResults(): Promise<void> {
