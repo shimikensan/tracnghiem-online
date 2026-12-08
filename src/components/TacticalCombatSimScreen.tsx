@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { UserCandidate } from '../types/quiz';
@@ -655,6 +656,11 @@ export const TacticalCombatSimScreen: React.FC<Props> = ({
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     mapRef.current = map;
 
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    resizeObserver.observe(mapContainerRef.current);
+
     // Initial protected mission target marker
     updateMissionTarget(DEFAULT_TARGET, false);
 
@@ -919,6 +925,7 @@ export const TacticalCombatSimScreen: React.FC<Props> = ({
 
     return () => {
       window.clearInterval(swarmTimer);
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
     };
@@ -1190,40 +1197,40 @@ export const TacticalCombatSimScreen: React.FC<Props> = ({
   const activeTheoryObj = THEORY_TABS.find((t) => t.id === activeTheoryTab) || THEORY_TABS[0];
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] bg-[#020617] text-slate-100 overflow-hidden select-none">
+    <div className="flex flex-col h-screen bg-[#020617] text-slate-100 overflow-hidden select-none">
       {/* Top Tactical Command Header */}
-      <div className="px-4 py-2.5 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-lg">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="px-3 py-1.5 border-b border-slate-800 bg-slate-900 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 shrink-0 shadow-lg">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBackToModeSelect}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition cursor-pointer shrink-0 whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Quay lại</span>
           </button>
 
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-lg font-extrabold text-emerald-400 uppercase tracking-wider italic truncate">
+            <h2 className="text-xs sm:text-sm font-extrabold text-emerald-400 uppercase tracking-wide italic truncate">
               PHẦN MỀM MÔ PHỎNG PHƯƠNG ÁN TÁC CHIẾN UAV
             </h2>
-            <p className="text-[10px] text-slate-400 uppercase font-medium truncate">
+            <p className="text-[9px] text-slate-400 uppercase font-medium truncate hidden 2xl:block">
               Tác giả: Đại úy Nguyễn Văn Biên P7/K01 | Quản lý vùng trời tầm thấp
             </p>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => {
               setActiveTheoryTab('theory');
               setIsTheoryOpen(true);
             }}
-            className="px-3.5 py-1.5 bg-amber-700 hover:bg-amber-600 rounded-lg text-xs border border-amber-500 font-bold uppercase text-white shadow cursor-pointer flex items-center gap-1.5"
+            className="px-2.5 py-1 bg-amber-700 hover:bg-amber-600 rounded-md text-[11px] border border-amber-500 font-bold uppercase text-white shadow cursor-pointer flex items-center gap-1 whitespace-nowrap"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3 h-3" />
             <span>Lý thuyết</span>
           </button>
 
@@ -1236,199 +1243,207 @@ export const TacticalCombatSimScreen: React.FC<Props> = ({
               }
               setIsSaveModalOpen(true);
             }}
-            className="px-3.5 py-1.5 bg-blue-900 hover:bg-blue-800 rounded-lg text-xs border border-blue-700 font-bold uppercase text-white cursor-pointer flex items-center gap-1.5"
+            className="px-2.5 py-1 bg-blue-900 hover:bg-blue-800 rounded-md text-[11px] border border-blue-700 font-bold uppercase text-white cursor-pointer flex items-center gap-1 whitespace-nowrap"
           >
-            <Save className="w-3.5 h-3.5" />
+            <Save className="w-3 h-3" />
             <span>Lưu phương án</span>
           </button>
 
           <button
             type="button"
             onClick={openScenarioManager}
-            className="px-3.5 py-1.5 bg-emerald-900 hover:bg-emerald-800 rounded-lg text-xs border border-emerald-700 font-bold uppercase text-white cursor-pointer flex items-center gap-1.5"
+            className="px-2.5 py-1 bg-emerald-900 hover:bg-emerald-800 rounded-md text-[11px] border border-emerald-700 font-bold uppercase text-white cursor-pointer flex items-center gap-1 whitespace-nowrap"
           >
-            <FolderOpen className="w-3.5 h-3.5" />
+            <FolderOpen className="w-3 h-3" />
             <span>Xem phương án</span>
           </button>
 
           <button
             type="button"
             onClick={openScenarioManager}
-            className="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs border border-slate-500 font-bold uppercase text-white cursor-pointer hidden sm:flex items-center gap-1.5"
+            className="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 rounded-md text-[11px] border border-slate-500 font-bold uppercase text-white cursor-pointer hidden sm:flex items-center gap-1 whitespace-nowrap"
           >
-            <Sliders className="w-3.5 h-3.5" />
+            <Sliders className="w-3 h-3" />
             <span>Quản lý phương án</span>
           </button>
 
           <button
             type="button"
             onClick={clearMap}
-            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs border border-slate-600 font-bold uppercase text-slate-200 cursor-pointer flex items-center gap-1.5"
+            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 rounded-md text-[11px] border border-slate-600 font-bold uppercase text-slate-200 cursor-pointer flex items-center gap-1 whitespace-nowrap"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3 h-3" />
             <span>Xóa tất cả</span>
           </button>
 
           <button
             type="button"
             onClick={toggleDronePlacement}
-            className={`px-4 py-1.5 rounded-lg text-xs border font-bold uppercase cursor-pointer flex items-center gap-1.5 transition ${
+            className={`px-3 py-1 rounded-md text-[11px] border font-bold uppercase cursor-pointer flex items-center gap-1 transition whitespace-nowrap ${
               currentMode === 'PLACE_DRONE'
                 ? 'bg-red-600 border-red-400 text-white shadow-lg shadow-red-600/30'
                 : 'bg-red-900 hover:bg-red-800 border-red-700 text-red-100'
             }`}
           >
-            <Crosshair className="w-3.5 h-3.5" />
-            <span>{currentMode === 'PLACE_DRONE' ? 'Đang thả UAV (Bấm để dừng)' : 'Giả lập UAV xâm nhập'}</span>
+            <Crosshair className="w-3 h-3" />
+            <span>{currentMode === 'PLACE_DRONE' ? 'Đang thả UAV (Dừng)' : 'Giả lập UAV xâm nhập'}</span>
           </button>
         </div>
       </div>
 
-      {/* Main Split Body: Sidebar + Leaflet Map */}
-      <div className="flex flex-1 overflow-hidden">
+      {/* Main Split Body: Compact Sidebar (No vertical scroll) + Maximized Leaflet Map */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Left Tactical Sidebar */}
-        <aside className="w-72 lg:w-80 bg-slate-900/95 border-r border-slate-700/80 p-3.5 flex flex-col gap-3.5 overflow-y-auto shrink-0">
-          {/* Giám sát bầy đàn */}
-          <div className="bg-black/45 p-3 rounded-xl border border-blue-900/60 space-y-1.5">
-            <h3 className="text-[11px] font-bold text-blue-400 uppercase tracking-widest text-center border-b border-blue-900/40 pb-1">
-              Giám sát bầy đàn
-            </h3>
-            <div className="flex justify-between items-center px-1">
-              <span className="text-[10px] text-slate-400 uppercase font-bold">Tổng số UAV giả lập:</span>
-              <span className="text-lg font-bold text-red-500 font-mono tabular-nums">
-                {String(swarmTotal).padStart(2, '0')}
-              </span>
-            </div>
-            <div className="flex justify-between items-center px-1">
-              <span className="text-[10px] text-slate-400 uppercase font-bold">Tổng số UAV bị bám bắt:</span>
-              <span className="text-lg font-bold text-emerald-500 font-mono tabular-nums">
-                {String(swarmDetected).padStart(2, '0')}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={spawnSwarmWave}
-              className="w-full mt-1 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900/80 border border-red-700/60 text-[10px] font-bold uppercase text-red-300 flex items-center justify-center gap-1.5 cursor-pointer transition"
-            >
-              <Plus className="w-3 h-3" />
-              <span>Thả nhanh bầy 5 UAV</span>
-            </button>
-          </div>
-
-          {/* Mục tiêu bảo vệ */}
-          <div>
-            <h3 className="text-[11px] font-bold text-emerald-400 uppercase mb-1.5 border-b border-emerald-900/50 pb-1 tracking-widest text-center">
-              Mục tiêu bảo vệ
-            </h3>
-            <div
-              draggable
-              onDragStart={(e) => handleDragStart(e, 'target_point', '#10b981', 'Khu vực trọng yếu')}
-              onClick={() => handlePaletteClick({ type: 'target_point', color: '#10b981', name: 'Vị trí cần bảo vệ' })}
-              className="p-2.5 border border-emerald-500/50 bg-emerald-500/5 hover:bg-emerald-500/15 rounded-lg cursor-grab active:cursor-grabbing transition"
-              title="Kéo thả hoặc click rồi bấm lên bản đồ"
-            >
-              <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase text-emerald-400">
-                <div className="w-4 h-4 border-2 border-emerald-500 rounded-full flex items-center justify-center shrink-0">
-                  <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
+        <aside className="w-60 xl:w-64 bg-slate-900/95 border-r border-slate-700/80 p-2 flex flex-col justify-between gap-1.5 overflow-y-auto shrink-0">
+          <div className="flex flex-col gap-2">
+            {/* Giám sát bầy đàn */}
+            <div className="bg-black/45 p-2 rounded-lg border border-blue-900/60 space-y-1.5">
+              <h3 className="text-[10px] font-bold text-blue-400 uppercase tracking-widest text-center border-b border-blue-900/40 pb-0.5">
+                Giám sát bầy đàn
+              </h3>
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="bg-slate-950/70 rounded px-2 py-1 flex flex-col items-center border border-slate-800/80">
+                  <span className="text-[9px] text-slate-400 uppercase font-bold leading-tight text-center">
+                    UAV giả lập
+                  </span>
+                  <span className="text-base font-bold text-red-500 font-mono tabular-nums leading-tight">
+                    {String(swarmTotal).padStart(2, '0')}
+                  </span>
                 </div>
-                <span>Vị trí cần bảo vệ</span>
+                <div className="bg-slate-950/70 rounded px-2 py-1 flex flex-col items-center border border-slate-800/80">
+                  <span className="text-[9px] text-slate-400 uppercase font-bold leading-tight text-center">
+                    Bị bám bắt
+                  </span>
+                  <span className="text-base font-bold text-emerald-500 font-mono tabular-nums leading-tight">
+                    {String(swarmDetected).padStart(2, '0')}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={spawnSwarmWave}
+                className="w-full py-1 rounded-md bg-red-950/70 hover:bg-red-900/80 border border-red-700/60 text-[10px] font-bold uppercase text-red-300 flex items-center justify-center gap-1 cursor-pointer transition"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Thả nhanh bầy 5 UAV</span>
+              </button>
+            </div>
+
+            {/* Mục tiêu bảo vệ */}
+            <div>
+              <h3 className="text-[10px] font-bold text-emerald-400 uppercase mb-1 border-b border-emerald-900/50 pb-0.5 tracking-widest text-center">
+                Mục tiêu bảo vệ
+              </h3>
+              <div
+                draggable
+                onDragStart={(e) => handleDragStart(e, 'target_point', '#10b981', 'Khu vực trọng yếu')}
+                onClick={() => handlePaletteClick({ type: 'target_point', color: '#10b981', name: 'Vị trí cần bảo vệ' })}
+                className="px-2 py-1.5 border border-emerald-500/50 bg-emerald-500/5 hover:bg-emerald-500/15 rounded-md cursor-grab active:cursor-grabbing transition"
+                title="Kéo thả hoặc click rồi bấm lên bản đồ"
+              >
+                <div className="flex items-center gap-2 text-[10px] font-bold uppercase text-emerald-400">
+                  <div className="w-3.5 h-3.5 border-2 border-emerald-500 rounded-full flex items-center justify-center shrink-0">
+                    <div className="w-1 h-1 bg-emerald-500 rounded-full" />
+                  </div>
+                  <span className="truncate">Vị trí cần bảo vệ</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Phát hiện (Hỗ trợ điện tử) */}
+            <div>
+              <h3 className="text-[10px] font-bold text-blue-400 uppercase mb-1 border-b border-blue-900/50 pb-0.5 tracking-widest text-center">
+                Phát hiện (Hỗ trợ điện tử)
+              </h3>
+              <div className="space-y-1">
+                {DEVICE_PALETTE.filter((i) => i.category === 'detect').map((item) => (
+                  <div
+                    key={item.type}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, item.type, item.color, item.name)}
+                    onClick={() => handlePaletteClick(item)}
+                    className="px-2 py-1.5 border border-slate-700 hover:border-blue-500/60 hover:bg-blue-500/10 rounded-md cursor-grab active:cursor-grabbing transition"
+                    title="Kéo thả lên bản đồ hoặc click để chọn vị trí đặt"
+                  >
+                    <div className="flex items-center gap-2 text-[10px] uppercase font-bold" style={{ color: item.color }}>
+                      {item.shape === 'triangle' ? (
+                        <div
+                          className="w-0 h-0 shrink-0"
+                          style={{
+                            borderLeft: '5px solid transparent',
+                            borderRight: '5px solid transparent',
+                            borderBottom: `10px solid ${item.color}`,
+                          }}
+                        />
+                      ) : (
+                        <div className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: item.color }} />
+                      )}
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Chế áp (Tấn công điện tử) */}
+            <div>
+              <h3 className="text-[10px] font-bold text-red-400 uppercase mb-1 border-b border-red-900/50 pb-0.5 tracking-widest text-center">
+                Chế áp (Tấn công điện tử)
+              </h3>
+              <div className="space-y-1">
+                {DEVICE_PALETTE.filter((i) => i.category === 'suppress').map((item) => (
+                  <div
+                    key={item.type}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, item.type, item.color, item.name)}
+                    onClick={() => handlePaletteClick(item)}
+                    className={`px-2 py-1.5 border rounded-md cursor-grab active:cursor-grabbing transition hover:brightness-125 ${
+                      item.highlightClass || 'border-slate-700 hover:bg-red-500/10'
+                    }`}
+                    title="Kéo thả lên bản đồ hoặc click để chọn vị trí đặt"
+                  >
+                    <div className="flex items-center gap-2 text-[10px] uppercase font-bold" style={{ color: item.color }}>
+                      {item.shape === 'triangle' ? (
+                        <div
+                          className="w-0 h-0 shrink-0"
+                          style={{
+                            borderLeft: '5px solid transparent',
+                            borderRight: '5px solid transparent',
+                            borderBottom: `10px solid ${item.color}`,
+                          }}
+                        />
+                      ) : (
+                        <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                      )}
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Phát hiện (Hỗ trợ điện tử) */}
-          <div>
-            <h3 className="text-[11px] font-bold text-blue-400 uppercase mb-1.5 border-b border-blue-900/50 pb-1 tracking-widest text-center">
-              Phát hiện (Hỗ trợ điện tử)
-            </h3>
-            <div className="space-y-1.5">
-              {DEVICE_PALETTE.filter((i) => i.category === 'detect').map((item) => (
-                <div
-                  key={item.type}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, item.type, item.color, item.name)}
-                  onClick={() => handlePaletteClick(item)}
-                  className="p-2 border border-slate-700 hover:border-blue-500/60 hover:bg-blue-500/10 rounded-lg cursor-grab active:cursor-grabbing transition"
-                  title="Kéo thả lên bản đồ hoặc click để chọn vị trí đặt"
-                >
-                  <div className="flex items-center gap-2.5 text-[10px] uppercase font-bold" style={{ color: item.color }}>
-                    {item.shape === 'triangle' ? (
-                      <div
-                        className="w-0 h-0 shrink-0"
-                        style={{
-                          borderLeft: '6px solid transparent',
-                          borderRight: '6px solid transparent',
-                          borderBottom: `12px solid ${item.color}`,
-                        }}
-                      />
-                    ) : (
-                      <div className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: item.color }} />
-                    )}
-                    <span>{item.label}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Chế áp (Tấn công điện tử) */}
-          <div>
-            <h3 className="text-[11px] font-bold text-red-400 uppercase mb-1.5 border-b border-red-900/50 pb-1 tracking-widest text-center">
-              Chế áp (Tấn công điện tử)
-            </h3>
-            <div className="space-y-1.5">
-              {DEVICE_PALETTE.filter((i) => i.category === 'suppress').map((item) => (
-                <div
-                  key={item.type}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, item.type, item.color, item.name)}
-                  onClick={() => handlePaletteClick(item)}
-                  className={`p-2 border rounded-lg cursor-grab active:cursor-grabbing transition hover:brightness-125 ${
-                    item.highlightClass || 'border-slate-700 hover:bg-red-500/10'
-                  }`}
-                  title="Kéo thả lên bản đồ hoặc click để chọn vị trí đặt"
-                >
-                  <div className="flex items-center gap-2.5 text-[10px] uppercase font-bold" style={{ color: item.color }}>
-                    {item.shape === 'triangle' ? (
-                      <div
-                        className="w-0 h-0 shrink-0"
-                        style={{
-                          borderLeft: '6px solid transparent',
-                          borderRight: '6px solid transparent',
-                          borderBottom: `12px solid ${item.color}`,
-                        }}
-                      />
-                    ) : (
-                      <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    )}
-                    <span>{item.label}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
           {/* Công cụ Map */}
-          <div>
-            <h3 className="text-[11px] font-bold text-emerald-400 uppercase mb-1.5 border-b border-emerald-900/50 pb-1 tracking-widest text-center">
+          <div className="pt-1 border-t border-slate-800/80">
+            <h3 className="text-[10px] font-bold text-emerald-400 uppercase mb-1 tracking-widest text-center">
               Công cụ Map
             </h3>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={toggleDrawMode}
-                className={`p-1.5 border rounded-lg text-[10px] uppercase font-bold transition cursor-pointer ${
+                className={`py-1 px-1.5 border rounded-md text-[10px] uppercase font-bold transition cursor-pointer ${
                   currentMode === 'DRAW'
                     ? 'bg-red-900 border-red-500 text-white'
                     : 'border-slate-700 hover:bg-slate-800 text-slate-300'
                 }`}
               >
-                {currentMode === 'DRAW' ? 'Hoàn tất vùng đỏ' : 'Vẽ vùng đỏ'}
+                {currentMode === 'DRAW' ? 'Hoàn tất' : 'Vẽ vùng đỏ'}
               </button>
               <button
                 type="button"
                 onClick={toggleAnnotateMode}
-                className={`p-1.5 border rounded-lg text-[10px] uppercase font-bold transition cursor-pointer ${
+                className={`py-1 px-1.5 border rounded-md text-[10px] uppercase font-bold transition cursor-pointer ${
                   currentMode === 'ANNOTATE'
                     ? 'bg-red-900 border-red-500 text-white'
                     : 'border-slate-700 hover:bg-slate-800 text-slate-300'
@@ -1439,7 +1454,7 @@ export const TacticalCombatSimScreen: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={toggleMeasureMode}
-                className={`col-span-2 p-1.5 border rounded-lg text-[10px] uppercase font-bold transition cursor-pointer ${
+                className={`col-span-2 py-1 px-1.5 border rounded-md text-[10px] uppercase font-bold transition cursor-pointer ${
                   currentMode === 'MEASURE'
                     ? 'bg-red-900 border-red-500 text-white'
                     : 'border-slate-700 hover:bg-slate-800 text-slate-300'
@@ -1448,21 +1463,18 @@ export const TacticalCombatSimScreen: React.FC<Props> = ({
                 {currentMode === 'MEASURE' ? 'Kết thúc đo cự ly' : 'Thước đo cự ly'}
               </button>
             </div>
-            <p className="text-[10px] text-slate-500 mt-2 leading-snug">
-              Mẹo: Kéo thả trực tiếp khí tài từ thanh bên vào bản đồ hoặc click vào khí tài rồi bấm lên bản đồ.
-            </p>
           </div>
         </aside>
 
         {/* Map Canvas Viewport */}
         <div
-          className="flex-1 p-2.5 bg-slate-950 relative overflow-hidden"
+          className="flex-1 p-1 bg-slate-950 relative overflow-hidden"
           onDrop={handleMapDrop}
           onDragOver={(e) => e.preventDefault()}
         >
           <div
             ref={mapContainerRef}
-            className="w-full h-full rounded-xl border border-slate-800 tactical-leaflet-container"
+            className="w-full h-full rounded-lg border border-slate-800 tactical-leaflet-container"
           />
 
           {/* C2 Intelligence Alert Box */}
@@ -1673,255 +1685,263 @@ export const TacticalCombatSimScreen: React.FC<Props> = ({
       </div>
 
       {/* Annotation Input Modal */}
-      {pendingAnnotationLatLng && (
-        <div className="fixed inset-0 z-[1200] bg-slate-950/75 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleConfirmAnnotation}
-            className="w-full max-w-sm bg-slate-900 border border-amber-500/40 rounded-2xl p-5 shadow-2xl space-y-4"
-          >
-            <h4 className="text-sm font-bold text-amber-400 flex items-center gap-2">
-              <MapPin className="w-4 h-4" />
-              <span>Thêm chú thích chiến thuật</span>
-            </h4>
-            <input
-              type="text"
-              autoFocus
-              value={annotationTextInput}
-              onChange={(e) => setAnnotationTextInput(e.target.value)}
-              placeholder="Ví dụ: Hướng tiếp cận chính, Tổ chốt 1..."
-              className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setPendingAnnotationLatLng(null);
-                  resetToolMode();
-                }}
-                className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer"
-              >
-                Gắn nhãn
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Save Scenario Modal */}
-      {isSaveModalOpen && (
-        <div className="fixed inset-0 z-[1200] bg-slate-950/75 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveScenario}
-            className="w-full max-w-md bg-slate-900 border border-blue-500/40 rounded-2xl p-6 shadow-2xl space-y-4"
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h4 className="text-sm font-bold text-blue-400 uppercase flex items-center gap-2">
-                <Save className="w-4 h-4" />
-                <span>Lưu Phương Án Tác Chiến</span>
+      {pendingAnnotationLatLng &&
+        createPortal(
+          <div className="fixed inset-0 z-[1200] bg-slate-950/75 flex items-center justify-center p-4">
+            <form
+              onSubmit={handleConfirmAnnotation}
+              className="w-full max-w-sm bg-slate-900 border border-amber-500/40 rounded-2xl p-5 shadow-2xl space-y-4"
+            >
+              <h4 className="text-sm font-bold text-amber-400 flex items-center gap-2">
+                <MapPin className="w-4 h-4" />
+                <span>Thêm chú thích chiến thuật</span>
               </h4>
-              <button
-                type="button"
-                onClick={() => setIsSaveModalOpen(false)}
-                className="text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Tên phương án / Kịch bản phòng thủ:
-              </label>
               <input
                 type="text"
                 autoFocus
-                required
-                value={scenarioNameInput}
-                onChange={(e) => setScenarioNameInput(e.target.value)}
-                placeholder="Ví dụ: Phương án bảo vệ Khu Ba Đình - 3 lớp"
-                className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500"
+                value={annotationTextInput}
+                onChange={(e) => setAnnotationTextInput(e.target.value)}
+                placeholder="Ví dụ: Hướng tiếp cận chính, Tổ chốt 1..."
+                className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
               />
-              <p className="text-[11px] text-slate-400 mt-2">
-                Đang ghi nhận <strong className="text-emerald-400">{devicesRef.current.length}</strong> khí tài trên bản đồ. Dữ liệu được lưu vào cơ sở dữ liệu Firestore.
-              </p>
-            </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingAnnotationLatLng(null);
+                    resetToolMode();
+                  }}
+                  className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer"
+                >
+                  Gắn nhãn
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body
+        )}
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsSaveModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer"
-              >
-                Đóng
-              </button>
-              <button
-                type="submit"
-                disabled={isSavingScenario}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>{isSavingScenario ? 'Đang lưu...' : 'Xác nhận lưu'}</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {/* Save Scenario Modal */}
+      {isSaveModalOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[1200] bg-slate-950/75 flex items-center justify-center p-4">
+            <form
+              onSubmit={handleSaveScenario}
+              className="w-full max-w-md bg-slate-900 border border-blue-500/40 rounded-2xl p-6 shadow-2xl space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h4 className="text-sm font-bold text-blue-400 uppercase flex items-center gap-2">
+                  <Save className="w-4 h-4" />
+                  <span>Lưu Phương Án Tác Chiến</span>
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setIsSaveModalOpen(false)}
+                  className="text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-      {/* Scenario Manager Modal */}
-      {isManagerOpen && (
-        <div className="fixed inset-0 z-[1200] bg-slate-950/80 flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl bg-slate-900 border border-emerald-500/40 rounded-2xl p-6 shadow-2xl flex flex-col max-h-[85vh]">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
               <div>
-                <h3 className="text-base font-bold text-emerald-400 uppercase tracking-wider">
-                  Danh mục &amp; Quản lý Phương án C-UAS
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Triển khai lại hoặc quản lý các phương án bố trí khí tài đã lưu
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Tên phương án / Kịch bản phòng thủ:
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  required
+                  value={scenarioNameInput}
+                  onChange={(e) => setScenarioNameInput(e.target.value)}
+                  placeholder="Ví dụ: Phương án bảo vệ Khu Ba Đình - 3 lớp"
+                  className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500"
+                />
+                <p className="text-[11px] text-slate-400 mt-2">
+                  Đang ghi nhận <strong className="text-emerald-400">{devicesRef.current.length}</strong> khí tài trên bản đồ. Dữ liệu được lưu vào cơ sở dữ liệu Firestore.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsManagerOpen(false)}
-                className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-              {/* Built-in Sample Preset */}
-              <div className="p-4 rounded-xl bg-emerald-950/25 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSaveModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingScenario}
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{isSavingScenario ? 'Đang lưu...' : 'Xác nhận lưu'}</span>
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body
+        )}
+
+      {/* Scenario Manager Modal */}
+      {isManagerOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[1200] bg-slate-950/80 flex items-center justify-center p-4">
+            <div className="w-full max-w-3xl bg-slate-900 border border-emerald-500/40 rounded-2xl p-6 shadow-2xl flex flex-col max-h-[85vh]">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
                 <div>
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    Phương án mẫu tích hợp
-                  </span>
-                  <h4 className="text-sm font-bold text-white mt-1.5">{PRESET_BADINH_SCENARIO.name}</h4>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Khí tài triển khai: <strong className="text-emerald-400">{PRESET_BADINH_SCENARIO.devices.length}</strong> (Radar AESA, RF TDOA, Camera EO/IR, Jammer RF, Take-over)
+                  <h3 className="text-base font-bold text-emerald-400 uppercase tracking-wider">
+                    Danh mục &amp; Quản lý Phương án C-UAS
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Triển khai lại hoặc quản lý các phương án bố trí khí tài đã lưu
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => deployScenarioOnMap(PRESET_BADINH_SCENARIO)}
-                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase cursor-pointer shrink-0"
+                  onClick={() => setIsManagerOpen(false)}
+                  className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
                 >
-                  Triển khai Map
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {loadingScenarios ? (
-                <div className="py-10 text-center text-xs text-slate-400">
-                  Đang tải danh sách phương án từ cơ sở dữ liệu...
-                </div>
-              ) : savedScenarios.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-500 border border-slate-800 rounded-xl">
-                  Chưa có phương án tự lưu nào trong cơ sở dữ liệu. Hãy bố trí khí tài trên bản đồ và bấm "Lưu phương án".
-                </div>
-              ) : (
-                savedScenarios.map((scen) => (
-                  <div
-                    key={scen.id}
-                    className="p-4 rounded-xl bg-slate-800/50 border border-slate-700/80 hover:border-blue-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition"
+              <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                {/* Built-in Sample Preset */}
+                <div className="p-4 rounded-xl bg-emerald-950/25 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      Phương án mẫu tích hợp
+                    </span>
+                    <h4 className="text-sm font-bold text-white mt-1.5">{PRESET_BADINH_SCENARIO.name}</h4>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Khí tài triển khai: <strong className="text-emerald-400">{PRESET_BADINH_SCENARIO.devices.length}</strong> (Radar AESA, RF TDOA, Camera EO/IR, Jammer RF, Take-over)
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deployScenarioOnMap(PRESET_BADINH_SCENARIO)}
+                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase cursor-pointer shrink-0"
                   >
-                    <div>
-                      <h4 className="text-sm font-bold text-sky-400">{scen.name}</h4>
-                      <div className="flex flex-wrap gap-4 mt-1.5 text-[11px] text-slate-400">
-                        <span>
-                          Ngày lưu:{' '}
-                          {scen.createdAt
-                            ? new Date(scen.createdAt).toLocaleString('vi-VN')
-                            : 'N/A'}
-                        </span>
-                        <span>
-                          Khí tài triển khai:{' '}
-                          <strong className="text-emerald-400">{scen.devices?.length || 0}</strong>
-                        </span>
-                        {scen.createdBy && <span>Người lập: {scen.createdBy}</span>}
+                    Triển khai Map
+                  </button>
+                </div>
+
+                {loadingScenarios ? (
+                  <div className="py-10 text-center text-xs text-slate-400">
+                    Đang tải danh sách phương án từ cơ sở dữ liệu...
+                  </div>
+                ) : savedScenarios.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-slate-500 border border-slate-800 rounded-xl">
+                    Chưa có phương án tự lưu nào trong cơ sở dữ liệu. Hãy bố trí khí tài trên bản đồ và bấm "Lưu phương án".
+                  </div>
+                ) : (
+                  savedScenarios.map((scen) => (
+                    <div
+                      key={scen.id}
+                      className="p-4 rounded-xl bg-slate-800/50 border border-slate-700/80 hover:border-blue-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition"
+                    >
+                      <div>
+                        <h4 className="text-sm font-bold text-sky-400">{scen.name}</h4>
+                        <div className="flex flex-wrap gap-4 mt-1.5 text-[11px] text-slate-400">
+                          <span>
+                            Ngày lưu:{' '}
+                            {scen.createdAt
+                              ? new Date(scen.createdAt).toLocaleString('vi-VN')
+                              : 'N/A'}
+                          </span>
+                          <span>
+                            Khí tài triển khai:{' '}
+                            <strong className="text-emerald-400">{scen.devices?.length || 0}</strong>
+                          </span>
+                          {scen.createdBy && <span>Người lập: {scen.createdBy}</span>}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => deployScenarioOnMap(scen)}
+                          className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold uppercase cursor-pointer"
+                        >
+                          Triển khai Map
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteScenario(scen.id)}
+                          className="px-3 py-2 rounded-lg bg-red-900/80 hover:bg-red-800 text-red-100 text-[11px] font-bold uppercase cursor-pointer flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Xóa</span>
+                        </button>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => deployScenarioOnMap(scen)}
-                        className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold uppercase cursor-pointer"
-                      >
-                        Triển khai Map
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteScenario(scen.id)}
-                        className="px-3 py-2 rounded-lg bg-red-900/80 hover:bg-red-800 text-red-100 text-[11px] font-bold uppercase cursor-pointer flex items-center gap-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Xóa</span>
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Theory & 7 Technical Modules Modal */}
-      {isTheoryOpen && (
-        <div className="fixed inset-0 z-[1300] bg-slate-950/95 flex flex-col">
-          <div className="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {THEORY_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTheoryTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                    activeTheoryTab === tab.id
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  }`}
+      {isTheoryOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[1300] bg-slate-950 flex flex-col">
+            <div className="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-lg">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {THEORY_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTheoryTab(tab.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      activeTheoryTab === tab.id
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <a
+                  href={activeTheoryObj.path}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-semibold flex items-center gap-1"
                 >
-                  {tab.label}
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Mở tab riêng</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setIsTheoryOpen(false)}
+                  className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Đóng về Bản đồ</span>
                 </button>
-              ))}
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <a
-                href={activeTheoryObj.path}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-semibold flex items-center gap-1"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Mở tab riêng</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => setIsTheoryOpen(false)}
-                className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-                <span>Đóng về Bản đồ</span>
-              </button>
-            </div>
-          </div>
-
-          <iframe
-            key={activeTheoryObj.path}
-            src={activeTheoryObj.path}
-            title={activeTheoryObj.label}
-            className="w-full flex-1 border-0 bg-[#020617]"
-          />
-        </div>
-      )}
+            <iframe
+              key={activeTheoryObj.path}
+              src={activeTheoryObj.path}
+              title={activeTheoryObj.label}
+              className="w-full flex-1 border-0 bg-[#020617]"
+            />
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

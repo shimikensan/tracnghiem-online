@@ -201,15 +201,17 @@ function MainApp() {
         <TacticalEWBackground mode={screen === 'mode-select' ? 'mode-select' : 'welcome'} />
       )}
 
-      {/* Header điều hướng chung */}
-      <Header
-        candidate={candidate}
-        isAdminActive={screen === 'admin'}
-        onToggleAdmin={handleToggleAdmin}
-        onOpenFirebaseModal={() => setIsFirebaseModalOpen(true)}
-        onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
-        onOpenChatbot={() => handleOpenChatbotWithContext('')}
-      />
+      {/* Header điều hướng chung (ẩn khi mở sa bàn bản đồ toàn màn hình) */}
+      {screen !== 'tactical-sim' && (
+        <Header
+          candidate={candidate}
+          isAdminActive={screen === 'admin'}
+          onToggleAdmin={handleToggleAdmin}
+          onOpenFirebaseModal={() => setIsFirebaseModalOpen(true)}
+          onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
+          onOpenChatbot={() => handleOpenChatbotWithContext('')}
+        />
+      )}
 
       {/* Main Body Theo Trạng Thái Screen */}
       <main className="flex-1 relative z-10">
