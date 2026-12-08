@@ -97,15 +97,23 @@ export const ModeSelectionScreen: React.FC<Props> = ({
             <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs text-slate-300 mb-8">
               <div className="flex items-start gap-2.5">
                 <Shield className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                <span>4 chuyên đề trọng tâm về UAV và giải pháp đối phó với UAV</span>
+                <div className="space-y-1">
+                  <span className="font-semibold text-white block">
+                    Giáo trình 43 slide mô phỏng 3D gồm 2 chương trọng tâm:
+                  </span>
+                  <div className="text-[11px] text-slate-400 space-y-0.5">
+                    <div>• <strong className="text-slate-300">Chương 1:</strong> Nhận thức chung về UAV (khái niệm, phân loại, cấu tạo, nguyên lý, ứng dụng &amp; văn bản pháp luật)</div>
+                    <div>• <strong className="text-slate-300">Chương 2:</strong> Nguy cơ an ninh &amp; giải pháp đối phó với UAV (hệ thống C-UAS, trinh sát phát hiện, chế áp mềm &amp; cứng)</div>
+                  </div>
+                </div>
               </div>
               <div className="flex items-start gap-2.5">
                 <HelpCircle className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                <span>Ôn luyện toàn bộ <strong className="text-white tabular-nums">{totalPoolCount}</strong> câu hỏi kèm đáp án & giải thích ngay</span>
+                <span>Ôn luyện toàn bộ <strong className="text-white tabular-nums">{totalPoolCount}</strong> câu hỏi kèm đáp án &amp; giải thích ngay</span>
               </div>
               <div className="flex items-start gap-2.5">
                 <Clock className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                <span>Không giới hạn thời gian · Hỗ trợ giải đáp trực tiếp cùng Trợ lý AI</span>
+                <span>Không giới hạn thời gian tự học · Tra cứu phím tắt, danh mục viết tắt &amp; hỗ trợ giải đáp trực tiếp cùng Trợ lý AI</span>
               </div>
             </div>
           </div>
