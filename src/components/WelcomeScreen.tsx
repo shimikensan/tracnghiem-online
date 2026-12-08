@@ -113,7 +113,7 @@ export const WelcomeScreen: React.FC<Props> = ({
     <div ref={containerRef} className="max-w-4xl mx-auto px-4 py-8 sm:py-12 relative z-10">
       {/* Hero Banner */}
       <div className="text-center mb-8 tactical-anim-card">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold mb-4 tracking-wide uppercase backdrop-blur-md">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-950/75 border border-indigo-500/40 text-indigo-300 text-xs font-semibold mb-4 tracking-wide uppercase">
           <Plane className="w-3.5 h-3.5 text-indigo-400" />
           PHÒNG KỸ THUẬT BẢO VỆ - BỘ TƯ LỆNH CẢNH VỆ
         </div>
@@ -127,7 +127,7 @@ export const WelcomeScreen: React.FC<Props> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Registration Form Card */}
-        <div className="lg:col-span-7 bg-slate-900/85 backdrop-blur-md border border-slate-800/90 hover:border-sky-500/40 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden tactical-anim-card transition-colors">
+        <div className="lg:col-span-7 bg-[#091224]/78 border border-cyan-500/25 hover:border-sky-500/50 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden tactical-anim-card transition-colors">
           <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="mb-6 pb-4 border-b border-slate-800">
@@ -388,7 +388,7 @@ export const WelcomeScreen: React.FC<Props> = ({
 
         {/* Exam Rules & Specifications Card */}
         <div className="lg:col-span-5 space-y-5 tactical-anim-card">
-          <div className="bg-slate-900/85 backdrop-blur-md border border-slate-800/90 hover:border-amber-500/40 rounded-2xl p-6 shadow-xl transition-colors">
+          <div className="bg-[#091224]/78 border border-cyan-500/25 hover:border-amber-500/45 rounded-2xl p-6 shadow-xl transition-colors">
             <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-400" />
               Quy Chế &amp; Thông Tin Đề Thi

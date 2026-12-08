@@ -182,8 +182,18 @@ function MainApp() {
     loadDynamicQuestions();
   };
 
+  const show3DBackground = screen === 'welcome' || screen === 'mode-select';
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+    <div
+      className={`min-h-screen text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white ${
+        show3DBackground ? 'bg-transparent' : 'bg-slate-950'
+      }`}
+    >
+      {show3DBackground && (
+        <TacticalEWBackground mode={screen === 'mode-select' ? 'mode-select' : 'welcome'} />
+      )}
+
       {/* Header điều hướng chung */}
       <Header
         candidate={candidate}
@@ -195,11 +205,7 @@ function MainApp() {
       />
 
       {/* Main Body Theo Trạng Thái Screen */}
-      <main className="flex-1 relative">
-        {(screen === 'welcome' || screen === 'mode-select') && (
-          <TacticalEWBackground mode={screen === 'mode-select' ? 'mode-select' : 'welcome'} />
-        )}
-
+      <main className="flex-1 relative z-10">
         {screen === 'admin' && (
           <AdminDashboard
             onBackToExam={() => {
@@ -290,7 +296,7 @@ function MainApp() {
       />
 
       {/* Footer Chuyên Nghiệp */}
-      <footer className="border-t border-slate-900 bg-slate-950/80 py-6 text-xs text-slate-500">
+      <footer className="relative z-10 border-t border-slate-800/80 bg-slate-950/70 py-6 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Plane className="w-4 h-4 text-indigo-400" />

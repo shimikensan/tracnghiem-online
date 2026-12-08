@@ -49,7 +49,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
   return (
     <div ref={containerRef} className="max-w-5xl mx-auto px-4 py-8 sm:py-12 relative z-10">
       {/* Learner Identity Bar */}
-      <div className="mb-8 bg-slate-900/85 backdrop-blur-md border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl tactical-mode-card">
+      <div className="mb-8 bg-[#091224]/78 border border-cyan-500/25 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl tactical-mode-card">
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shrink-0">
             <User className="w-5 h-5" />
@@ -91,7 +91,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
       {/* Two Content Mode Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {/* (1) Đào tạo */}
-        <div className="bg-slate-900/85 backdrop-blur-md border border-slate-800/90 hover:border-sky-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
+        <div className="bg-[#091224]/78 border border-cyan-500/25 hover:border-sky-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
             <div className="flex items-center justify-between mb-5">
               <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400">
@@ -144,7 +144,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
         </div>
 
         {/* (2) Kiểm tra */}
-        <div className="bg-slate-900/85 backdrop-blur-md border border-slate-800/90 hover:border-indigo-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
+        <div className="bg-[#091224]/78 border border-indigo-500/25 hover:border-indigo-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
             <div className="flex items-center justify-between mb-5">
               <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400">

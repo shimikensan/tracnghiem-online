@@ -23,7 +23,7 @@ export const Header: React.FC<Props> = ({
   const isConfigured = isFirebaseConfigured();
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-lg shadow-black/20">
+    <header className="sticky top-0 z-40 w-full bg-slate-900/95 border-b border-slate-800 shadow-lg shadow-black/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand / Logo */}
         <div className="flex items-center gap-3">
