@@ -664,12 +664,14 @@ const Slide38Scene: React.FC<SlideSceneProps> = (props) => {
           return d;
         });
 
+        const hpmConeGeo = new THREE.ConeGeometry(3.0, 5.5, 20, 1, true);
+        hpmConeGeo.translate(0, 2.75, 0);
         const hpmCone = new THREE.Mesh(
-          new THREE.ConeGeometry(3.2, 6.5, 20, 1, true),
-          new THREE.MeshBasicMaterial({ color: HUD_COLORS.amber, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+          hpmConeGeo,
+          new THREE.MeshBasicMaterial({ color: HUD_COLORS.amber, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
         );
-        hpmCone.position.set(2.0, 4.0, 3.8);
-        hpmCone.rotation.x = Math.PI / 2;
+        hpmCone.position.set(1.8, 4.25, 0.5);
+        hpmCone.lookAt(2.0, 4.0, 5.8);
         scene.add(hpmCone);
 
         let uiTick = 0;
