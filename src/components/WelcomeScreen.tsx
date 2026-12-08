@@ -113,16 +113,9 @@ export const WelcomeScreen: React.FC<Props> = ({
     <div ref={containerRef} className="max-w-4xl mx-auto px-4 py-8 sm:py-12 relative z-10">
       {/* Hero Banner */}
       <div className="text-center mb-8 tactical-anim-card">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-950/75 border border-indigo-500/40 text-indigo-300 text-xs font-semibold mb-4 tracking-wide uppercase">
-          <Plane className="w-3.5 h-3.5 text-indigo-400" />
-          PHÒNG KỸ THUẬT BẢO VỆ - BỘ TƯ LỆNH CẢNH VỆ
-        </div>
         <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance max-w-3xl mx-auto leading-snug drop-shadow-md">
           Hệ thống đào tạo và kiểm tra kiến thức về phương tiện bay không người lái (UAV) và giải pháp đối phó với UAV
         </h2>
-        <p className="mt-2.5 text-sm sm:text-base text-slate-300 max-w-2xl mx-auto">
-          Vui lòng khai báo đầy đủ 4 thông tin đăng nhập bắt buộc dưới đây để lựa chọn nội dung Đào tạo hoặc Kiểm tra kiến thức
-        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
