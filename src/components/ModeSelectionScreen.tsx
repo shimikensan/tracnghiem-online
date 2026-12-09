@@ -57,35 +57,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
 
   return (
     <div ref={containerRef} className="max-w-7xl mx-auto px-4 py-8 sm:py-10 relative z-10">
-      {/* Learner Identity Bar */}
-      <div className="mb-8 bg-[#091224]/78 border border-cyan-500/25 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl tactical-mode-card">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shrink-0">
-            <User className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs text-slate-400">Học viên đã đăng nhập</p>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
-              <span className="text-base font-bold text-white">{candidate.fullName}</span>
-              <span className="text-slate-600" aria-hidden="true">·</span>
-              <span className="text-xs font-medium text-amber-300">{candidate.rank}</span>
-              <span className="text-slate-600" aria-hidden="true">·</span>
-              <span className="text-xs text-slate-300">{candidate.position}</span>
-              <span className="text-slate-600" aria-hidden="true">·</span>
-              <span className="text-xs text-sky-300">{candidate.unit}</span>
-            </div>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={onBackToLogin}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap self-start sm:self-auto"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Thay đổi thông tin</span>
-        </button>
-      </div>
 
       {/* Four Content Mode Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch">
