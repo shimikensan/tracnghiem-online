@@ -1,12 +1,13 @@
 import React from 'react';
 import { UserCandidate } from '../types/quiz';
 import { isFirebaseConfigured } from '../services/firebase';
-import { ShieldCheck, Database, Award, User, Bot, Plane } from 'lucide-react';
+import { ShieldCheck, Database, Award, User, Bot, Plane, LogIn } from 'lucide-react';
 
 interface Props {
   candidate: UserCandidate | null;
   isAdminActive: boolean;
   onToggleAdmin?: () => void;
+  onOpenLoginModal: () => void;
   onOpenFirebaseModal: () => void;
   onOpenHistoryModal: () => void;
   onOpenChatbot: () => void;
@@ -15,6 +16,7 @@ interface Props {
 export const Header: React.FC<Props> = ({
   candidate,
   isAdminActive,
+  onOpenLoginModal,
   onOpenFirebaseModal,
   onOpenHistoryModal,
   onOpenChatbot
@@ -23,9 +25,9 @@ export const Header: React.FC<Props> = ({
 
   return (
     <header className="sticky top-0 z-40 w-full bg-slate-900/95 border-b border-slate-800 shadow-lg shadow-black/20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between xl:grid xl:grid-cols-[1fr_auto_1fr] gap-3">
         {/* Brand / Logo */}
-        <div className="flex items-center gap-3 min-w-0 shrink-0 lg:justify-self-start">
+        <div className="flex items-center gap-3 min-w-0 shrink-0 xl:justify-self-start">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-sky-600 to-emerald-600 p-0.5 shadow-md shadow-indigo-500/20 shrink-0">
             <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center text-sky-400">
               <ShieldCheck className="w-5 h-5 text-indigo-400" />
@@ -42,17 +44,22 @@ export const Header: React.FC<Props> = ({
         </div>
 
         {/* Centered Unit Badge */}
-        <div className="hidden lg:flex items-center justify-center min-w-0 px-2 lg:justify-self-center">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-950/75 border border-indigo-500/40 text-indigo-300 text-[11px] xl:text-xs font-semibold tracking-wide uppercase whitespace-nowrap shadow-sm shadow-indigo-950/30">
+        <div className="hidden lg:flex items-center justify-center min-w-0 px-2 xl:justify-self-center">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-950/75 border border-indigo-500/40 text-indigo-300 text-[11px] xl:text-xs font-semibold tracking-wide uppercase whitespace-nowrap shadow-sm shadow-indigo-950/30">
             <Plane className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
             <span>PHÒNG KỸ THUẬT BẢO VỆ - BỘ TƯ LỆNH CẢNH VỆ</span>
           </div>
         </div>
 
         {/* Action badges & user status */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 lg:justify-self-end">
-          {candidate && candidate.fullName && (
-            <div className="hidden 2xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs whitespace-nowrap max-w-[220px] overflow-hidden">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 xl:justify-self-end">
+          {candidate && candidate.fullName ? (
+            <button
+              type="button"
+              onClick={onOpenLoginModal}
+              title="Thay đổi thông tin đăng nhập học viên"
+              className="hidden 2xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 text-xs whitespace-nowrap max-w-[220px] overflow-hidden cursor-pointer transition"
+            >
               <User className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
               <div className="text-left truncate">
                 <span className="text-white font-semibold">{candidate.fullName}</span>
@@ -60,7 +67,17 @@ export const Header: React.FC<Props> = ({
                   ({candidate.rank} • {candidate.position} • {candidate.unit})
                 </span>
               </div>
-            </div>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenLoginModal}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold border transition shadow-sm text-white bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 border-indigo-400/60 shadow-indigo-600/25 cursor-pointer whitespace-nowrap shrink-0"
+              title="Mở biểu mẫu đăng nhập học viên & quy chế thi"
+            >
+              <LogIn className="w-3.5 h-3.5 shrink-0" />
+              <span>Đăng nhập</span>
+            </button>
           )}
 
           {/* Nút Hỏi/Đáp Chatbot AI phục vụ người học */}

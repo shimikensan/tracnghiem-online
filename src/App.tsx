@@ -38,6 +38,7 @@ import { LecturerSyncView } from './components/lecture/LecturerSyncView';
 import { isAdminAuthenticated, logoutAdmin } from './services/auth';
 import { TacticalEWBackground } from './components/TacticalEWBackground';
 import { TacticalCombatSimScreen } from './components/TacticalCombatSimScreen';
+import { LoginModal } from './components/LoginModal';
 import { Plane, LayoutDashboard, Bot } from 'lucide-react';
 
 export default function App() {
@@ -78,6 +79,7 @@ function MainApp() {
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [isAdminPasswordModalOpen, setIsAdminPasswordModalOpen] = useState(false);
   const [isChatbotOpen, setIsChatbotOpen] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [chatContext, setChatContext] = useState<string>('');
 
   // Tải toàn bộ câu hỏi từ Firestore khi khởi động
@@ -96,9 +98,10 @@ function MainApp() {
     loadDynamicQuestions();
   }, []);
 
-  // Sau khi người học nhập thông tin đăng nhập -> chuyển sang màn hình chọn (1) Đào tạo hoặc (2) Kiểm tra
+  // Sau khi người học nhập thông tin đăng nhập -> đóng modal và chuyển sang màn hình chọn nội dung
   const handleCandidateLogin = (candidateData: UserCandidate) => {
     setCandidate(candidateData);
+    setIsLoginModalOpen(false);
     setScreen('mode-select');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -207,6 +210,7 @@ function MainApp() {
           candidate={candidate}
           isAdminActive={screen === 'admin'}
           onToggleAdmin={handleToggleAdmin}
+          onOpenLoginModal={() => setIsLoginModalOpen(true)}
           onOpenFirebaseModal={() => setIsFirebaseModalOpen(true)}
           onOpenHistoryModal={() => setIsHistoryModalOpen(true)}
           onOpenChatbot={() => handleOpenChatbotWithContext('')}
@@ -242,7 +246,7 @@ function MainApp() {
             onSelectTraining={handleSelectTraining}
             onSelectExam={handleStartExam}
             onSelectTacticalSim={handleSelectTacticalSim}
-            onBackToLogin={() => setScreen('welcome')}
+            onBackToLogin={() => setIsLoginModalOpen(true)}
           />
         )}
 
@@ -303,6 +307,16 @@ function MainApp() {
       <HistoryModal
         isOpen={isHistoryModalOpen}
         onClose={() => setIsHistoryModalOpen(false)}
+      />
+
+      {/* Modal Đăng Nhập Học Viên & Quy Chế Thi */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onStartExam={handleCandidateLogin}
+        initialCandidate={candidate}
+        totalPoolCount={allQuestions.length}
+        examQuestionsCount={Math.min(EXAM_QUESTION_COUNT, allQuestions.length)}
       />
 
       {/* Modal Chatbot Gemini AI Hỏi/Đáp Phục Vụ Người Học */}
