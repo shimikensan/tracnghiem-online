@@ -15,7 +15,9 @@ import {
   Award,
   Crosshair,
   Radio,
-  MapPin
+  MapPin,
+  Wrench,
+  Cpu
 } from 'lucide-react';
 
 interface Props {
@@ -24,6 +26,7 @@ interface Props {
   examQuestionsCount: number;
   onSelectTraining: () => void;
   onSelectExam: () => void;
+  onSelectAssemblySim: () => void;
   onSelectTacticalSim: () => void;
   onBackToLogin: () => void;
 }
@@ -34,6 +37,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
   examQuestionsCount,
   onSelectTraining,
   onSelectExam,
+  onSelectAssemblySim,
   onSelectTacticalSim,
   onBackToLogin,
 }) => {
@@ -52,7 +56,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
   }, []);
 
   return (
-    <div ref={containerRef} className="max-w-6xl mx-auto px-4 py-8 sm:py-12 relative z-10">
+    <div ref={containerRef} className="max-w-7xl mx-auto px-4 py-8 sm:py-10 relative z-10">
       {/* Learner Identity Bar */}
       <div className="mb-8 bg-[#091224]/78 border border-cyan-500/25 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl tactical-mode-card">
         <div className="flex items-center gap-3.5">
@@ -83,10 +87,10 @@ export const ModeSelectionScreen: React.FC<Props> = ({
         </button>
       </div>
 
-      {/* Three Content Mode Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+      {/* Four Content Mode Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch">
         {/* (1) Đào tạo */}
-        <div className="bg-[#091224]/78 border border-cyan-500/25 hover:border-sky-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
+        <div className="bg-[#091224]/78 border border-cyan-500/25 hover:border-sky-500/60 rounded-2xl p-6 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
             <div className="flex items-center justify-between gap-3 mb-5">
               <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center text-sky-400 shrink-0">
@@ -135,7 +139,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
         </div>
 
         {/* (2) Kiểm tra */}
-        <div className="bg-[#091224]/78 border border-indigo-500/25 hover:border-indigo-500/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
+        <div className="bg-[#091224]/78 border border-indigo-500/25 hover:border-indigo-500/60 rounded-2xl p-6 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
             <div className="flex items-center justify-between gap-3 mb-5">
               <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-center text-indigo-400 shrink-0">
@@ -175,15 +179,56 @@ export const ModeSelectionScreen: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* (3) Mô phỏng tác chiến UAV */}
-        <div className="bg-[#091224]/78 border border-emerald-500/25 hover:border-emerald-400/60 rounded-2xl p-6 sm:p-8 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
+        {/* (3) Mô phỏng lắp ráp UAV */}
+        <div className="bg-[#091224]/78 border border-amber-500/25 hover:border-amber-400/60 rounded-2xl p-6 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 shrink-0">
+                <Wrench className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-amber-300 text-right leading-snug">
+                (3) Mô phỏng lắp ráp UAV
+              </h3>
+            </div>
+            <p className="text-sm text-slate-300 leading-relaxed mb-6">
+              Xưởng kỹ thuật mô phỏng 3D tương tác cho phép lựa chọn cấu hình phần cứng, đấu dây mạch điện, lắp ráp từng bước kèm kiểm tra lỗi thực tế và bay thử nghiệm.
+            </p>
+
+            <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs text-slate-300 mb-8">
+              <div className="flex items-start gap-2.5">
+                <Cpu className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>Thực hành <strong className="text-white">14 mẫu UAV</strong>: Quadcopter FPV, Cinewhoop, Long Range, VTOL, Hexacopter, Octocopter</span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Wrench className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <span>Tính toán pin/motor/cánh, sơ đồ đấu dây, lắp ráp bóc tách 3D &amp; thử chống chập nguồn</span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Award className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>Buồng lái bay thử 3D (Iso &amp; góc nhìn FPV), câu hỏi trắc nghiệm &amp; nhiệm vụ thực hành</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onSelectAssemblySim}
+            className="w-full py-3.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-amber-600/20"
+          >
+            <span>Vào Mô phỏng lắp ráp</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* (4) Mô phỏng tác chiến UAV */}
+        <div className="bg-[#091224]/78 border border-emerald-500/25 hover:border-emerald-400/60 rounded-2xl p-6 flex flex-col justify-between transition-all shadow-2xl tactical-mode-card">
           <div>
             <div className="flex items-center justify-between gap-3 mb-5">
               <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
                 <Crosshair className="w-6 h-6" />
               </div>
-              <h3 className="text-lg sm:text-xl font-bold text-emerald-300 text-right leading-snug">
-                (3) Mô phỏng tác chiến UAV
+              <h3 className="text-lg font-bold text-emerald-300 text-right leading-snug">
+                (4) Mô phỏng tác chiến UAV
               </h3>
             </div>
             <p className="text-sm text-slate-300 leading-relaxed mb-6">

@@ -38,6 +38,7 @@ import { LecturerSyncView } from './components/lecture/LecturerSyncView';
 import { isAdminAuthenticated, logoutAdmin } from './services/auth';
 import { TacticalEWBackground } from './components/TacticalEWBackground';
 import { TacticalCombatSimScreen } from './components/TacticalCombatSimScreen';
+import { DroneAssemblySimScreen } from './components/DroneAssemblySimScreen';
 import { LoginModal } from './components/LoginModal';
 import { Plane, LayoutDashboard, Bot } from 'lucide-react';
 
@@ -54,8 +55,8 @@ export default function App() {
 }
 
 function MainApp() {
-  // Trạng thái luồng màn hình: 'welcome' -> 'mode-select' -> 'training' | 'quiz' | 'tactical-sim' -> 'result' | 'admin'
-  const [screen, setScreen] = useState<'welcome' | 'mode-select' | 'training' | 'quiz' | 'tactical-sim' | 'result' | 'admin'>('welcome');
+  // Trạng thái luồng màn hình: 'welcome' -> 'mode-select' -> 'training' | 'quiz' | 'assembly-sim' | 'tactical-sim' -> 'result' | 'admin'
+  const [screen, setScreen] = useState<'welcome' | 'mode-select' | 'training' | 'quiz' | 'assembly-sim' | 'tactical-sim' | 'result' | 'admin'>('welcome');
 
   // Ngân hàng toàn bộ câu hỏi (tải từ Firestore hoặc mặc định 50 câu)
   const [allQuestions, setAllQuestions] = useState<Question[]>(UAV_QUESTIONS);
@@ -112,7 +113,13 @@ function MainApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Bắt đầu nội dung (3) Mô phỏng tác chiến UAV
+  // Bắt đầu nội dung (3) Mô phỏng lắp ráp UAV
+  const handleSelectAssemblySim = () => {
+    setScreen('assembly-sim');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Bắt đầu nội dung (4) Mô phỏng tác chiến UAV
   const handleSelectTacticalSim = () => {
     setScreen('tactical-sim');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -193,6 +200,7 @@ function MainApp() {
   };
 
   const show3DBackground = screen === 'welcome' || screen === 'mode-select';
+  const isFullScreenSim = screen === 'tactical-sim' || screen === 'assembly-sim';
 
   return (
     <div
@@ -204,8 +212,8 @@ function MainApp() {
         <TacticalEWBackground mode={screen === 'mode-select' ? 'mode-select' : 'welcome'} />
       )}
 
-      {/* Header điều hướng chung (ẩn khi mở sa bàn bản đồ toàn màn hình) */}
-      {screen !== 'tactical-sim' && (
+      {/* Header điều hướng chung (ẩn khi mở màn hình mô phỏng toàn màn hình) */}
+      {!isFullScreenSim && (
         <Header
           candidate={candidate}
           isAdminActive={screen === 'admin'}
@@ -245,6 +253,7 @@ function MainApp() {
             examQuestionsCount={Math.min(EXAM_QUESTION_COUNT, allQuestions.length)}
             onSelectTraining={handleSelectTraining}
             onSelectExam={handleStartExam}
+            onSelectAssemblySim={handleSelectAssemblySim}
             onSelectTacticalSim={handleSelectTacticalSim}
             onBackToLogin={() => setIsLoginModalOpen(true)}
           />
@@ -257,6 +266,13 @@ function MainApp() {
             onBackToModeSelect={() => setScreen('mode-select')}
             onStartExam={handleStartExam}
             onAskAI={(ctx) => handleOpenChatbotWithContext(ctx)}
+          />
+        )}
+
+        {screen === 'assembly-sim' && candidate && (
+          <DroneAssemblySimScreen
+            candidate={candidate}
+            onBackToModeSelect={() => setScreen('mode-select')}
           />
         )}
 
@@ -326,8 +342,8 @@ function MainApp() {
         initialQuestionContext={chatContext}
       />
 
-      {/* Footer Chuyên Nghiệp (ẩn khi mở sa bàn bản đồ toàn màn hình) */}
-      {screen !== 'tactical-sim' && (
+      {/* Footer Chuyên Nghiệp (ẩn khi mở màn hình mô phỏng toàn màn hình) */}
+      {!isFullScreenSim && (
         <footer className="relative z-10 border-t border-slate-800/80 bg-slate-950/70 py-6 text-xs text-slate-500">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
