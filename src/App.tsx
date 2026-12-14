@@ -320,6 +320,10 @@ function MainApp() {
             questions={examQuestions}
             totalPoolCount={allQuestions.length}
             onSubmitQuiz={handleSubmitQuiz}
+            onBackToModeSelect={() => {
+              setScreen('mode-select');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 

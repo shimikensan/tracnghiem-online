@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { UserCandidate, Question } from '../types/quiz';
 import { EXAM_DURATION_MINUTES } from '../data/uavQuestions';
 import { 
+  ArrowLeft,
   Clock, 
   AlertTriangle, 
   Send, 
@@ -15,13 +16,15 @@ interface Props {
   questions: Question[];
   totalPoolCount?: number;
   onSubmitQuiz: (answers: Record<number, 'A' | 'B' | 'C' | 'D'>, timeSpentSeconds: number) => void;
+  onBackToModeSelect: () => void;
 }
 
 export const QuizScreen: React.FC<Props> = ({
   candidate,
   questions,
   totalPoolCount,
-  onSubmitQuiz
+  onSubmitQuiz,
+  onBackToModeSelect
 }) => {
   // State quản lý câu trả lời: questionId -> 'A' | 'B' | 'C' | 'D'
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, 'A' | 'B' | 'C' | 'D'>>({});
@@ -30,8 +33,9 @@ export const QuizScreen: React.FC<Props> = ({
   // Bộ đếm ngược thời gian (mặc định 30 phút = 1800 giây)
   const totalDurationSeconds = EXAM_DURATION_MINUTES * 60;
   const [timeLeft, setTimeLeft] = useState<number>(totalDurationSeconds);
-  // Modal xác nhận nộp bài
+  // Modal xác nhận nộp bài & xác nhận thoát
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showExitModal, setShowExitModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const questionRefs = useRef<Record<number, HTMLDivElement | null>>({});
@@ -110,9 +114,25 @@ export const QuizScreen: React.FC<Props> = ({
       {/* Sticky Top Status Bar */}
       <div className="sticky top-16 z-30 mb-6 bg-slate-900/95 backdrop-blur-md border border-slate-800 rounded-2xl p-4 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Thông tin thí sinh */}
+          {/* Nút quay lại & Thông tin thí sinh */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+            <button
+              type="button"
+              onClick={() => {
+                if (answeredCount > 0) {
+                  setShowExitModal(true);
+                } else {
+                  onBackToModeSelect();
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              title="Quay lại trang chọn nội dung"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại</span>
+            </button>
+
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0">
               <User className="w-5 h-5" />
             </div>
             <div>
@@ -463,6 +483,50 @@ export const QuizScreen: React.FC<Props> = ({
                 className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-xs font-bold text-white shadow-lg shadow-emerald-700/20 transition cursor-pointer"
               >
                 Chắc chắn nộp
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal Xác Nhận Quay Lại Khi Đã Làm Bài */}
+      {showExitModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowExitModal(false);
+          }}
+        >
+          <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden p-6 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto mb-4 text-amber-400">
+              <AlertTriangle className="w-7 h-7" />
+            </div>
+
+            <h3 className="text-lg font-bold text-white mb-2">
+              Quay Lại Trang Chọn Nội Dung?
+            </h3>
+
+            <p className="text-xs text-slate-300 leading-relaxed mb-5">
+              Bạn đã trả lời <strong className="text-white">{answeredCount}/{totalCount} câu</strong>. Nếu thoát lúc này, bài kiểm tra hiện tại sẽ không được lưu kết quả.
+            </p>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setShowExitModal(false)}
+                className="py-2.5 px-4 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700/80 text-xs font-semibold text-slate-300 transition cursor-pointer"
+              >
+                Tiếp tục làm bài
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowExitModal(false);
+                  onBackToModeSelect();
+                }}
+                className="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition cursor-pointer"
+              >
+                Thoát &amp; Quay lại
               </button>
             </div>
           </div>
