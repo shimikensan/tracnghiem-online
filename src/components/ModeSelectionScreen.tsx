@@ -17,7 +17,8 @@ import {
   Radio,
   MapPin,
   Wrench,
-  Cpu
+  Cpu,
+  Box
 } from 'lucide-react';
 
 interface Props {
@@ -204,21 +205,21 @@ export const ModeSelectionScreen: React.FC<Props> = ({
               </h3>
             </div>
             <p className="text-sm text-slate-300 leading-relaxed mb-6">
-              Phần mềm sa bàn bản đồ số mô phỏng phương án bố trí lực lượng phát hiện, gây nhiễu chế áp điện tử và giả lập bầy đàn UAV xâm nhập mục tiêu bảo vệ theo thời gian thực.
+              Gồm 2 chế độ chuyên sâu: <strong className="text-white">Mô phỏng tác chiến 2D</strong> trên sa bàn bản đồ số và <strong className="text-white">Mô phỏng tác chiến 3D</strong> theo vật lý truyền sóng, che khuất đô thị và hợp nhất đa cảm biến.
             </p>
 
             <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs text-slate-300 mb-8">
               <div className="flex items-start gap-2.5">
-                <Radio className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>Triển khai <strong className="text-white">Radar AESA, RF TDOA, Camera EO/IR</strong> &amp; tổ hợp chế áp <strong className="text-white">RF / GNSS / Spoofing</strong></span>
+                <MapPin className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span><strong className="text-white">Tác chiến 2D:</strong> Sa bàn bản đồ số, bố trí Radar/RF/EO-IR, gây nhiễu, thả bầy đàn UAV &amp; lưu phương án</span>
               </div>
               <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-                <span>Tương tác sa bàn bản đồ tác chiến: vẽ vùng cấm bay, thước đo cự ly, thả bầy đàn UAV &amp; cảnh báo C2</span>
+                <Box className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <span><strong className="text-white">Tác chiến 3D:</strong> 5 phân hệ 3D (RF, AESA, EO/IR AI, Fusion, Chế áp/Takeover), đô thị LOS/NLOS &amp; báo cáo PDF/CSV</span>
               </div>
               <div className="flex items-start gap-2.5">
-                <BookOpen className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>Tích hợp tài liệu lý thuyết chuyên sâu &amp; lưu/quản lý phương án tác chiến trực tuyến</span>
+                <Radio className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>Chuyển đổi trực tiếp giữa 2D và 3D kèm phân tích phổ RF/SNR &amp; tài liệu chuyên sâu C-UAS</span>
               </div>
             </div>
           </div>
@@ -228,7 +229,7 @@ export const ModeSelectionScreen: React.FC<Props> = ({
             onClick={onSelectTacticalSim}
             className="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-emerald-600/20"
           >
-            <span>Vào Mô phỏng tác chiến</span>
+            <span>Vào Mô phỏng tác chiến (2D &amp; 3D)</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>

@@ -34,11 +34,13 @@ import {
   Check,
   Navigation,
   ExternalLink,
+  Box,
 } from 'lucide-react';
 
 interface Props {
   candidate: UserCandidate;
   onBackToModeSelect: () => void;
+  onSwitchTo3D?: () => void;
 }
 
 type MapToolMode =
@@ -260,6 +262,7 @@ interface InternalDrone {
 export const TacticalCombatSimScreen: React.FC<Props> = ({
   candidate,
   onBackToModeSelect,
+  onSwitchTo3D,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -1210,9 +1213,21 @@ export const TacticalCombatSimScreen: React.FC<Props> = ({
             <span>Quay lại</span>
           </button>
 
+          {onSwitchTo3D && (
+            <button
+              type="button"
+              onClick={onSwitchTo3D}
+              title="Chuyển nhanh sang Mô phỏng tác chiến 3D"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-[11px] font-semibold text-sky-300 transition cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <Box className="w-3.5 h-3.5" />
+              <span>3D</span>
+            </button>
+          )}
+
           <div className="min-w-0">
             <h2 className="text-xs sm:text-sm font-extrabold text-emerald-400 uppercase tracking-wide italic truncate">
-              PHẦN MỀM MÔ PHỎNG PHƯƠNG ÁN TÁC CHIẾN UAV
+              PHẦN MỀM MÔ PHỎNG TÁC CHIẾN UAV 2D
             </h2>
             <p className="text-[9px] text-slate-400 uppercase font-medium truncate hidden 2xl:block">
               Tác giả: Đại úy Nguyễn Văn Biên P7/K01 | Quản lý vùng trời tầm thấp

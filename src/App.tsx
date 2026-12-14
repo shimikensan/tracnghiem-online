@@ -38,6 +38,8 @@ import { LecturerSyncView } from './components/lecture/LecturerSyncView';
 import { isAdminAuthenticated, logoutAdmin } from './services/auth';
 import { TacticalEWBackground } from './components/TacticalEWBackground';
 import { TacticalCombatSimScreen } from './components/TacticalCombatSimScreen';
+import { TacticalCombat3DSimScreen } from './components/TacticalCombat3DSimScreen';
+import { TacticalCombatHubScreen } from './components/TacticalCombatHubScreen';
 import { DroneAssemblySimScreen } from './components/DroneAssemblySimScreen';
 import { LoginModal } from './components/LoginModal';
 import { Plane, LayoutDashboard, Bot } from 'lucide-react';
@@ -55,8 +57,8 @@ export default function App() {
 }
 
 function MainApp() {
-  // Trạng thái luồng màn hình: 'welcome' -> 'mode-select' -> 'training' | 'quiz' | 'assembly-sim' | 'tactical-sim' -> 'result' | 'admin'
-  const [screen, setScreen] = useState<'welcome' | 'mode-select' | 'training' | 'quiz' | 'assembly-sim' | 'tactical-sim' | 'result' | 'admin'>('welcome');
+  // Trạng thái luồng màn hình: 'welcome' -> 'mode-select' -> 'training' | 'quiz' | 'assembly-sim' | 'tactical-select' | 'tactical-sim' | 'tactical-sim-3d' -> 'result' | 'admin'
+  const [screen, setScreen] = useState<'welcome' | 'mode-select' | 'training' | 'quiz' | 'assembly-sim' | 'tactical-select' | 'tactical-sim' | 'tactical-sim-3d' | 'result' | 'admin'>('welcome');
 
   // Ngân hàng toàn bộ câu hỏi (tải từ Firestore hoặc mặc định 50 câu)
   const [allQuestions, setAllQuestions] = useState<Question[]>(UAV_QUESTIONS);
@@ -119,9 +121,19 @@ function MainApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Bắt đầu nội dung (4) Mô phỏng tác chiến UAV
+  // Mở mục (4) Mô phỏng tác chiến UAV (gồm 2D và 3D)
   const handleSelectTacticalSim = () => {
+    setScreen('tactical-select');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenTactical2D = () => {
     setScreen('tactical-sim');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenTactical3D = () => {
+    setScreen('tactical-sim-3d');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -199,8 +211,10 @@ function MainApp() {
     loadDynamicQuestions();
   };
 
-  const show3DBackground = screen === 'welcome' || screen === 'mode-select';
-  const isFullScreenSim = screen === 'tactical-sim' || screen === 'assembly-sim';
+  const show3DBackground =
+    screen === 'welcome' || screen === 'mode-select' || screen === 'tactical-select';
+  const isFullScreenSim =
+    screen === 'tactical-sim' || screen === 'tactical-sim-3d' || screen === 'assembly-sim';
 
   return (
     <div
@@ -209,7 +223,7 @@ function MainApp() {
       }`}
     >
       {show3DBackground && (
-        <TacticalEWBackground mode={screen === 'mode-select' ? 'mode-select' : 'welcome'} />
+        <TacticalEWBackground mode={screen === 'welcome' ? 'welcome' : 'mode-select'} />
       )}
 
       {/* Header điều hướng chung (ẩn khi mở màn hình mô phỏng toàn màn hình) */}
@@ -276,10 +290,27 @@ function MainApp() {
           />
         )}
 
+        {screen === 'tactical-select' && candidate && (
+          <TacticalCombatHubScreen
+            onSelect2D={handleOpenTactical2D}
+            onSelect3D={handleOpenTactical3D}
+            onBackToModeSelect={() => setScreen('mode-select')}
+          />
+        )}
+
         {screen === 'tactical-sim' && candidate && (
           <TacticalCombatSimScreen
             candidate={candidate}
-            onBackToModeSelect={() => setScreen('mode-select')}
+            onBackToModeSelect={() => setScreen('tactical-select')}
+            onSwitchTo3D={handleOpenTactical3D}
+          />
+        )}
+
+        {screen === 'tactical-sim-3d' && candidate && (
+          <TacticalCombat3DSimScreen
+            candidate={candidate}
+            onBackToTacticalSelect={() => setScreen('tactical-select')}
+            onSwitchTo2D={handleOpenTactical2D}
           />
         )}
 
