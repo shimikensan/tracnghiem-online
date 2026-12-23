@@ -72,7 +72,7 @@ const Slide34Scene: React.FC<SlideSceneProps> = (props) => {
           new THREE.ConeGeometry(1.6, 5.2, 20, 1, true),
           new THREE.MeshBasicMaterial({ color: HUD_COLORS.red, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
         );
-        jamCone.rotation.x = Math.PI / 2;
+        jamCone.rotation.x = -Math.PI / 2;
         jamCone.position.set(2.0, 2.3, 4.6);
         scene.add(jamCone);
 
@@ -99,7 +99,7 @@ const Slide34Scene: React.FC<SlideSceneProps> = (props) => {
             jamCone.visible = jam;
             jamCone.position.lerpVectors(jammer.position, uav.position, 0.52);
             jamCone.lookAt(uav.position);
-            jamCone.rotateX(Math.PI / 2);
+            jamCone.rotateX(-Math.PI / 2);
 
             c2Line.visible = !jam || imm;
             const c2Attr = c2Line.geometry.attributes.position as THREE.BufferAttribute;
